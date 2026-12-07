@@ -61,10 +61,7 @@ The runner stores a fresh run under `results/linux/<run-id>/`. Review each raw `
 - [Viva preparation guide (PDF)](reports/endsemester_btp/VIVA_PREPARATION_GUIDE.pdf)
 - [Report and guide sources, figures, and derived data](reports/endsemester_btp/)
 
-Clean up the owned namespaces after preserving the evidence:
 
 ```bash
 sudo ./linux/teardown_namespaces.sh
 ```
-
-Do not present simulator outputs as Linux MPTCP measurements. The ECF/BLEST-style simulator schedulers are not verified Linux implementations, and the proposed score must not be claimed as a kernel scheduler without runtime and decision-level evidence.
