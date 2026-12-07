@@ -1,0 +1,18 @@
+simulation:
+  packets: 1800
+  packet_size_bytes: 1200
+  dispatch_interval_ms: 0.35
+  seeds: 5
+
+proposed_scheduler:
+  lambda_loss: 5.0
+  gamma_volatility: 3.0
+  loss_window: 10
+  volatility_windows: 6
+  safety_threshold: 0.20
+  epsilon: 1.0e-9
+
+experiment:
+  schedulers: [round_robin, min_rtt, ecf, blest, proposed]
+  scenarios: [handoff, burst_loss, path_asymmetry, progressive_congestion]
+  save_packet_traces: true

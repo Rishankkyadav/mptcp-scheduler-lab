@@ -1,0 +1,2 @@
+runs,elapsed_mean_s,elapsed_sample_sd_s,elapsed_min_s,elapsed_max_s,goodput_mean_mbps,goodput_sample_sd_mbps,goodput_min_mbps,goodput_max_mbps
+3,123.7310542956667,10.909648236304033,111.48940138500006,132.42615252199994,4.362556202557067,0.4006915213925407,4.054115458129086,4.815443489072598

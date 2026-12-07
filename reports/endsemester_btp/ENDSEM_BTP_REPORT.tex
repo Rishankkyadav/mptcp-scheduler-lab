@@ -1,0 +1,967 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}
+  {\setmainfont{Times New Roman}}
+  {\setmainfont{TeX Gyre Termes}}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,top=0.9in,bottom=0.85in,left=1.0in,right=0.85in,headheight=15pt,headsep=0.25in]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{microtype}
+\usepackage{textcomp}
+
+\definecolor{NSUTred}{HTML}{B51F35}
+\definecolor{DarkGray}{HTML}{333333}
+\definecolor{LightGray}{HTML}{F3F3F3}
+\definecolor{LinkBlue}{HTML}{174F78}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=DarkGray,
+  citecolor=DarkGray,
+  urlcolor=LinkBlue,
+  hypertexnames=false,
+  pdftitle={Deterministic Adaptive Packet Scheduling for Multipath TCP},
+  pdfauthor={Rishank, Yuvraj Singh, Piyush Srivastava}
+}
+
+\setlength{\parindent}{0.25in}
+\setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{2em}
+\setstretch{1.13}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+\graphicspath{{figures/}}
+\captionsetup{font=small,labelfont=bf}
+\titleformat{\chapter}[hang]{\bfseries\LARGE}{\thechapter.}{0.6em}{}
+\titlespacing*{\chapter}{0pt}{-12pt}{18pt}
+\titleformat{\section}{\bfseries\large}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\bfseries\normalsize}{\thesubsection}{0.7em}{}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textit{Deterministic Adaptive Packet Scheduling for MPTCP}}
+\fancyhead[R]{\small BTP End-Semester Report}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\setlist[itemize]{leftmargin=1.6em,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=1.8em,itemsep=3pt,topsep=3pt}
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{LightGray},
+  frame=single,
+  rulecolor=\color{DarkGray},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false
+}
+
+\newcommand{\projecttitle}{Deterministic Adaptive Packet Scheduling for Multipath Networks (MPTCP)}
+\newcommand{\reportfigure}[4]{%
+  \begin{figure}[htbp]
+    \centering
+    \includegraphics[width=#2\textwidth]{#1}
+    \caption{#3}
+    \label{#4}
+  \end{figure}
+}
+\newcommand{\metric}[1]{\texttt{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+% Cover page follows the layout of the group's mid-semester report.
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+\vspace*{0.20in}
+{\Large\bfseries NETAJI SUBHAS UNIVERSITY OF TECHNOLOGY}\\[3pt]
+{\large Azad Hind Fauj Marg, Sector 3, Dwarka, New Delhi 110078}\\[10pt]
+{\large\bfseries DEPARTMENT OF INFORMATION TECHNOLOGY}\\[0.22in]
+
+\includegraphics[width=1.70in]{figures/nsut_logo.png}\\[0.22in]
+
+{\fontsize{24}{29}\selectfont Deterministic Adaptive Packet Scheduling\\
+for Multipath Networks (MPTCP)}\\[0.30in]
+
+{\large A project report submitted in partial fulfillment of the requirements}\\[3pt]
+{\large for the award of the degree of}\\[0.16in]
+{\large\bfseries B.Tech. in Information Technology}\\[0.28in]
+
+{\large\itshape Submitted By}\\[0.12in]
+{\large\bfseries Rishank\quad (2023UIT3065)}\\[3pt]
+{\large\bfseries Yuvraj Singh\quad (2023UIT3075)}\\[3pt]
+{\large\bfseries Piyush Srivastava\quad (2023UIT3077)}\\[0.30in]
+
+{\large\itshape Under the supervision of}\\[0.10in]
+{\large\bfseries Mr. Satish Kumar Singh}\\[3pt]
+{\large Department of Information Technology}\\[3pt]
+{\large Netaji Subhas University of Technology, New Delhi}
+
+\vfill
+{\large\bfseries DEPARTMENT OF INFORMATION TECHNOLOGY}\\[3pt]
+{\large\bfseries NETAJI SUBHAS UNIVERSITY OF TECHNOLOGY}\\[3pt]
+{\large\bfseries UNIVERSITY OF DELHI, DELHI-110078}\\[8pt]
+{\large\bfseries DECEMBER 2026}
+\end{center}
+\end{titlepage}
+
+% Preserve the mid-semester report's declaration wording and layout.
+\pagenumbering{roman}
+\thispagestyle{empty}
+\begin{center}
+\vspace*{0.22in}
+{\LARGE\bfseries DECLARATION}\\[0.25in]
+\includegraphics[width=1.35in]{figures/nsut_logo.png}\\[0.16in]
+\textit{Department of Information Technology}\\[3pt]
+\textit{Netaji Subhas University of Technology, Delhi-110078, India}
+\end{center}
+
+\vspace{0.28in}
+We, \textbf{Rishank (2023UIT3065), Yuvraj Singh (2023UIT3075), and Piyush
+Srivastava (2023UIT3077)}, students of B. Tech., Department of Information Technology,
+hereby declare that the B. Tech Major Project-I report titled \textbf{“Deterministic
+Adaptive Packet Scheduling for Multipath Networks (MPTCP)”} which is submitted by us
+to the Department of Information Technology, Netaji Subhas University of Technology,
+is original and not copied from any source without proper citation. This work has not
+previously formed the basis for the award of any degree.
+
+\vspace{0.30in}
+\noindent Place: Delhi
+
+\clearpage
+\begingroup
+\small
+\setstretch{0.92}
+\setlength{\parskip}{0pt}
+\tableofcontents
+\endgroup
+\thispagestyle{empty}
+\clearpage
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\begingroup
+\fontsize{13}{16}\selectfont
+\noindent\textbf{Aim.} Multipath TCP (MPTCP) allows one connection to use
+multiple TCP subflows, but the benefit depends on how outgoing data is assigned
+to paths with different delay, delivery rate, backlog, and loss. This project
+develops a deterministic scheduler that estimates packet completion time,
+accounts for congestion-window pressure, and increases the loss penalty when
+recent loss measurements vary.
+
+\par\medskip
+\noindent\textbf{Evaluation.} The scheduling rule was examined in two settings.
+A Python discrete-event model compares six scheduler variants over four path
+conditions using five matched seeds per case, giving 120 run records. Separately,
+an isolated Debian Linux testbed uses real MPTCP sockets over two network
+namespace and veth paths. The proposed score was integrated into a separately
+built Linux 6.1 kernel and instrumented with a scheduler tracepoint.
+
+\par\medskip
+\noindent\textbf{Model observations.} In the handoff scenario, the proposed
+scheduler records mean modeled goodput of 20.25 Mbit/s, compared with 9.62
+Mbit/s for Round-Robin. It does not lead in every condition: Round-Robin leads
+in static path asymmetry, while the ECF- and BLEST-inspired baselines lead under
+progressive congestion. The results show that scheduler behavior depends on the
+path condition and the metric being considered.
+
+\par\medskip
+\noindent\textbf{Linux observation.} In the handoff demonstration, stock and
+proposed modes each transferred 16 MiB over two verified subflows. After Path 1
+was degraded, Path 2 accounted for 83.7\% of client-to-server scheduler choices,
+up from 29.3\% before the event. These are counts of kernel scheduler decisions,
+not shares of packet or byte volume. Each mode was run once on a different
+kernel release, so the throughput difference is descriptive and does not
+establish a general performance advantage.
+
+\par\medskip
+\noindent\textbf{Outcome.} The work connects a transparent deterministic rule
+to a functioning Linux MPTCP integration and provides run records and
+decision-level traces for inspection. Repeated, matched kernel trials and
+additional path scenarios remain the next steps for stronger performance
+comparisons.
+\endgroup
+
+\clearpage
+\pagenumbering{arabic}
+
+\chapter{Introduction}
+
+\section{Background}
+Conventional TCP sends a connection over one path at a time. MPTCP extends TCP
+so a connection can use multiple paths while presenting a reliable byte stream
+to the application \cite{rfc8684}. An MPTCP connection is made up of TCP
+subflows, and a scheduler chooses a subflow for data as the connection runs.
+Using several paths can improve resource use and resilience, but paths often
+differ in round-trip time, service rate, and loss.
+
+\section{Project scope}
+This project studies a deterministic scheduler that combines path completion
+time, congestion-window pressure, recent loss, and loss volatility. The work
+includes a Python model for controlled scheduler comparisons and an isolated
+Linux testbed for checking the score in a real MPTCP kernel. The model and
+Linux measurements are reported as separate evidence sets. The Linux testbed
+uses virtual namespaces and veth links rather than physical Wi-Fi or cellular
+radios.
+
+\section{Report organization}
+Chapter 2 explains the project motivation. Chapter 3 reviews related work.
+Chapter 4 states the problem, and Chapter 5 lists the project objectives.
+Chapter 6 presents the proposed methodology. Chapter 7 describes the
+implementation and evaluation setup. Chapter 8 discusses the results, and
+Chapter 9 concludes the report and outlines future work.
+
+\chapter{Motivation}
+
+MPTCP allows one connection to use multiple subflows, which can make resources
+from more than one network path available to an application. The paths may,
+however, have very different characteristics. A Wi-Fi path can have low delay
+but changing contention; a cellular path may have greater delay but broader
+coverage or a different available rate. Queue length, delivery rate, and loss
+can also change while a transfer is in progress. A scheduler therefore makes
+a repeated decision in a setting where the best path can change over time.
+
+The choice matters because data sent over different paths does not necessarily
+arrive in the order it was sent. If a packet on a slower path is delayed, later
+bytes received on a faster path may have to wait for it before the application
+can consume the ordered stream. Sending data on a path with a low RTT can also
+be unhelpful when that path already has substantial work in flight or its
+service rate has fallen. Likewise, dividing packets equally between paths
+ignores differences between those paths. This creates a trade-off between
+using available capacity and avoiding delay, loss, and receiver-side
+reordering.
+
+The project is motivated by the limits of relying on a single signal. RTT
+alone describes delay but does not show how much work is queued. A completion
+time estimate includes both path delay and the service time for outstanding
+bytes. Congestion-window pressure indicates how much more data a path can
+currently accept. Recent loss gives a reliability signal, while variation in
+recent loss can distinguish a steady loss rate from an unstable one. The
+proposed rule combines these quantities in a fixed score so its choices can be
+traced back to measurements and parameters.
+
+A deterministic rule also makes the experiment easier to inspect: it does not
+need a training phase, and the same input state and parameters produce the
+same decision. This does not guarantee that it will outperform every
+alternative. The project instead compares its behavior with implemented
+baselines across handoff, burst loss, path asymmetry, and progressive
+congestion. It then checks the related kernel implementation during a Linux
+MPTCP handoff. Keeping the model comparison separate from the Linux trial lets
+the report show what each stage demonstrates without treating modeled
+outcomes as physical-network measurements.
+
+Repeatability is another reason for using controlled comparisons. Different
+loss draws or event timing can change the apparent result, so the model holds
+the workload and scenario settings fixed while comparing schedulers over
+shared seeds. This makes the comparison easier to interpret, although it does
+not remove the limits of a simplified model. The Linux testbed adds a separate
+check: the scheduler logic must operate with real MPTCP subflows and produce
+trace evidence of its decisions. Together, these two settings motivate a
+project that can study several path conditions in the model and still inspect
+how the related logic behaves inside a real kernel.
+
+\chapter{Literature Survey}
+
+\section{Scheduling over heterogeneous paths}
+Scheduling methods differ in which path signal they use and which trade-off
+they prioritize. Round-Robin distributes decisions evenly, whereas MinRTT
+prefers the path with the smallest smoothed RTT. Completion-time schedulers
+estimate the time required to deliver the next data based on path delay and
+queued work. Loss-aware methods add reliability information. Learning-based
+methods use measured outcomes to adjust their decisions.
+
+The papers below inform the project design, but they are not all direct
+comparators for this MPTCP implementation. Some study MPQUIC, and the
+user-space ECF- and BLEST-inspired schedulers in this project are simplified
+implementations rather than verified reproductions of the published methods.
+
+\section{Online learning for MPTCP}
+Xing et al. present OLAPS, an online-learning-assisted MPTCP scheduler. It
+frames path choice using a lightweight bandit approach and uses feedback to
+adapt scheduling decisions in changing mobile-network conditions \cite{olaps}.
+This work motivated a learning-based comparison point. The project does not
+implement OLAPS itself: its available learning comparator is explicitly named
+\metric{olaps\_ucb1\_proxy}, a simplified UCB1-inspired throughput-reward
+baseline. Results from that proxy cannot be interpreted as a comparison with
+the original OLAPS scheduler.
+
+\section{Mobility-aware scheduling for MPQUIC}
+Yang et al. introduce MAMS within a mobility-aware MPQUIC framework. Their
+approach uses mobility and link information to forecast future path conditions
+and allocate packets across paths \cite{mams}. It illustrates how additional
+context can support handoff decisions. The present project instead evaluates a
+per-packet deterministic score using current modeled path statistics; it does
+not implement mobility prediction or the MPQUIC framework.
+
+\section{Completion-time and loss-aware scheduling}
+Zeng et al. study Lowest-RTT-First scheduling for MPQUIC over heterogeneous
+paths and propose an earliest-transfer-completion approach that accounts for
+the work already assigned to each path \cite{zeng}. This motivates using a
+completion estimate rather than raw RTT as the base term of the project score.
+
+Yang et al. propose a loss-aware throughput-estimation scheduler for MPTCP
+over heterogeneous wireless networks \cite{lats}. Their work supports the
+design choice to incorporate loss into path selection. The current project
+adds a volatility factor to its own loss penalty; the report treats that as a
+design hypothesis evaluated by this implementation, not as a claim that no
+related prior method has ever considered changing loss.
+
+\section{Learning-based multipath scheduling}
+Lee and Yoo study a reinforcement-learning MPQUIC scheduler for multimedia
+streaming \cite{lee}. Their implementation discusses the cost of performing
+learning and real-time scheduling together and separates the learning work
+from the scheduling thread. This is useful engineering context, but the
+application, protocol, and evaluation differ from the current MPTCP project.
+It is not used as a direct performance comparator.
+
+\section{Synthesis}
+The literature supports four design choices made here: use multiple paths
+through MPTCP, estimate delivery time rather than relying only on raw RTT,
+consider loss when choosing a path, and keep the decision process observable.
+The project tests a deterministic combination of those signals. Because its
+learning baseline is a proxy and its ECF/BLEST baselines are approximations,
+the experimental comparisons are described as comparisons among implemented
+variants, not as replications of all published algorithms.
+
+\chapter{Problem Statement}
+
+An MPTCP sender must select a subflow whenever it has data ready to send. The
+available subflows may differ in smoothed RTT, delivery rate, bytes already in
+flight, congestion-window space, and recent loss. These values may also change
+during a transfer. The problem addressed in this project is how to choose a
+path using these signals in a consistent way, especially when a path that
+looked favorable a short time earlier has become congested or unreliable.
+
+A rule based only on RTT can prefer a path with low propagation delay even if
+its available service rate is low or its congestion window is nearly full. A
+fixed traffic split can continue assigning data to a path after a handoff or
+congestion event changes its relative quality. A loss-aware rule can react to
+poor reliability, but a single average may not describe how unstable that loss
+has been. The scheduling decision must therefore balance estimated completion
+time, relative backlog, mean loss, and loss variability rather than optimizing
+one of these signals in isolation.
+
+The design problem also includes operational constraints. The rule should be
+deterministic and small enough to evaluate for each scheduling decision. It
+should use explicit parameters, preserve a fallback when the loss threshold
+would otherwise exclude every candidate, and make its chosen path observable
+in logs or traces. The project does not assume that a clean user-space model
+is equivalent to a full MPTCP implementation; behavior in a real kernel must
+be checked separately.
+
+To make this problem testable, the modeled comparison uses the same workload
+and scenario settings for each scheduler and repeats each scheduler/scenario
+case with five matched seeds. It records both performance-oriented quantities,
+such as goodput and completion time, and behavior-oriented quantities, such as
+path share and adaptation delay. The Linux check has a different purpose: it
+verifies protocol use, two active subflows, and trace-visible path decisions
+around a controlled handoff. The Linux experiment does not repeat all four
+model scenarios or establish a matched performance comparison, so the two
+parts answer related but distinct questions.
+
+The evaluation question is: can this multi-signal deterministic score respond
+to changing path conditions in the controlled model and make trace-visible
+path choices when integrated with Linux MPTCP? The model comparison considers
+four scenarios and several implemented scheduler variants. The Linux check
+asks whether a two-subflow connection can be established and whether the
+proposed kernel logic changes its path choices after a controlled handoff.
+These questions assess behavior and feasibility; a one-run Linux comparison
+is not sufficient to establish a general performance advantage.
+
+\chapter{Objective}
+
+The primary objective is to design, implement, and evaluate a deterministic
+MPTCP scheduler that uses several live path signals when choosing where to
+send the next data. The work has the following specific objectives:
+
+\begin{enumerate}
+  \item \textbf{Define the scheduling rule.} Specify a score that starts with
+  estimated completion time and adjusts it for bytes in flight relative to
+  the congestion window, recent mean loss, and loss volatility. Keep the
+  weights fixed for each experiment so that the rule is reproducible and its
+  decisions can be explained from the recorded inputs.
+
+  \item \textbf{Specify safe path selection.} Prefer paths that have room in
+  their congestion window, apply the configured recent-loss threshold, and
+  define a fallback for the case where all candidates exceed that threshold.
+  The fallback should keep the candidate set from becoming empty.
+
+  \item \textbf{Compare scheduler behavior.} Evaluate the proposed rule beside
+  Round-Robin, MinRTT, ECF-inspired, BLEST-inspired, and UCB1-inspired variants.
+  Run the comparison under handoff, burst-loss, path-asymmetry, and progressive-
+  congestion conditions, using five matched seeds for each scheduler/scenario
+  case in the report-aligned model.
+
+  \item \textbf{Record relevant outcomes.} Capture goodput, completion time,
+  delay percentiles, modeled loss events, out-of-order bytes, path share,
+  adaptation delay where an event definition applies, and scheduler decision
+  cost. Preserve per-run records and traces so aggregate observations can be
+  checked against the underlying runs.
+
+  \item \textbf{Exercise the design in Linux MPTCP.} Build an isolated Linux
+  testbed with two routed virtual paths and controlled impairments. Integrate
+  the related score into a separate kernel build, establish a real MPTCP
+  connection, and verify protocol use and two active subflows at both endpoints.
+
+  \item \textbf{Inspect handoff decisions.} Capture scheduler trace records
+  before and after degrading one path. Report these as kernel scheduling
+  decisions, keeping them distinct from packet counts, byte shares, and
+  transfer-performance measurements.
+
+  \item \textbf{Interpret the evidence within its limits.} Compare results by
+  scenario and metric, keep the model and Linux evidence separate, identify
+  where the proposed rule does not lead, and use the remaining gaps to define
+  repeated kernel trials and additional validation work.
+\end{enumerate}
+
+\chapter{Proposed Methodology}
+
+The method estimates how quickly each eligible path can deliver the next
+packet, adjusts that estimate for backlog and loss behavior, applies a safety
+fallback if every path crosses the configured loss threshold, and selects the
+path with the lowest score. The following sections define the score, its
+signals, and the evaluation settings.
+
+\section{Path score}
+For each eligible path \(p\), the scheduler estimates a base completion time:
+\begin{equation}
+  \widehat{T}_{p}
+  = \mathrm{SRTT}_{p} + \frac{B_{p}}{\widehat{C}_{p}},
+  \label{eq:completion}
+\end{equation}
+where \(\mathrm{SRTT}_{p}\) is the smoothed round-trip time, \(B_{p}\) is the
+number of bytes currently in flight, and \(\widehat{C}_{p}\) is the estimated
+delivery rate in bytes per second.
+
+The proposed path score is:
+\begin{equation}
+  S_{p} =
+  \widehat{T}_{p}
+  \left(1+\frac{B_{p}}{\max(\mathrm{cwnd}_{p},\varepsilon)}\right)
+  \left(1+\lambda L_{p}\left(1+\gamma V_{p}\right)\right),
+  \label{eq:score}
+\end{equation}
+and the scheduler selects the candidate path with the smallest score:
+\begin{equation}
+  p^{*} = \arg\min_{p\in\mathcal{C}} S_{p}.
+  \label{eq:argmin}
+\end{equation}
+
+\section{Meaning of the terms}
+\begin{description}[leftmargin=1.55in,style=nextline]
+  \item[\(\widehat{T}_{p}\)] Estimated delivery time for the next packet. The
+  RTT accounts for propagation and acknowledgement delay, while \(B/\widehat C\)
+  estimates the service time for bytes already in flight.
+  \item[\(B_{p}/\mathrm{cwnd}_{p}\)] Relative backlog. A larger ratio raises
+  the score of a path that already has much of its congestion window occupied.
+  \item[\(L_{p}\)] Recent mean loss, represented as a fraction between zero and
+  one.
+  \item[\(V_{p}\)] Volatility of the recent loss-window values. The simulator
+  calculates the population standard deviation over up to six recent window
+  means, including the current partial window when one exists.
+  \item[\(\lambda,\gamma\)] Fixed weights for the loss and volatility terms.
+  They are set to 5 and 3 in the report-aligned configuration.
+  \item[\(\varepsilon\)] Small positive lower bound used to prevent division by
+  zero.
+\end{description}
+The multiplicative penalties mean that a path with a poor backlog or loss
+signal receives a higher overall score even if its RTT is attractive. The
+score remains deterministic for the measurements available at the time of the
+decision.
+
+\section{Safety and eligibility}
+The user-space scheduler first prefers paths that have congestion-window space
+for the next packet. If no path has such space, it considers all configured
+paths as a fallback. Among those candidates, it keeps paths whose recent mean
+loss is at most 0.20. If every candidate is above this threshold, it falls
+back to the full eligible set rather than excluding all paths. It then chooses
+the path with the minimum score. Ties are resolved by path name in the
+simulator.
+
+This fallback prevents an empty candidate set when measurements are poor or
+all paths cross the threshold. The implementation does not include an optional
+hold-down timer; repeated decisions are made from the current statistics.
+
+\section{Parameters used}
+\begin{table}[htbp]
+\centering
+\caption{Fixed settings used in the report-aligned simulation.}
+\label{tab:parameters}
+\begin{tabularx}{0.88\textwidth}{>{\raggedright\arraybackslash}p{2.6in}Y}
+\toprule
+Setting & Value\\
+\midrule
+Loss safety threshold & 0.20 (20\%)\\
+Loss coefficient, \(\lambda\) & 5.0\\
+Volatility coefficient, \(\gamma\) & 3.0\\
+Recent-loss observation window & 10 packet outcomes\\
+Loss-volatility history & Up to 6 window means\\
+Packets per simulated run & 1,800\\
+Packet size & 1,200 bytes\\
+Dispatch interval & 0.35 ms\\
+Seeds per scheduler/scenario case & 5 (seeds 0--4)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Scheduler variants}
+\begin{table}[htbp]
+\centering
+\caption{Implemented variants and their scope.}
+\label{tab:schedulers}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.35in}YY}
+\toprule
+Variant & Decision rule in the project & Interpretation\\
+\midrule
+Round-Robin & Alternates through the currently eligible paths. & Simple deterministic baseline; does not use path quality.\\
+MinRTT & Chooses the eligible path with the lowest smoothed RTT. & Delay preference; does not directly score loss or queued work.\\
+ECF-inspired & Chooses the lowest estimate \(\mathrm{SRTT}+B/\widehat C\). & Simplified completion-time baseline; not a verified reproduction.\\
+BLEST-inspired & Adds a blocking penalty to the completion-time estimate. & Simplified blocking-aware baseline; not a verified reproduction.\\
+Proposed & Uses the score in Eq.~\ref{eq:score} and the safety fallback. & Deterministic multi-signal rule.\\
+\metric{olaps\_ucb1\_proxy} & UCB1 score using a mean simulated throughput reward and an exploration term. & Proxy only; not the published OLAPS algorithm.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\chapter{Implementation}
+
+\section{Implementation scope and plan}
+The mid-semester report described an ns-3 implementation and a true OLAPS
+comparison as planned work. During implementation, the evaluation path changed.
+The final evidence uses a Python discrete-event model for the four-scenario
+comparison and a separate Linux MPTCP testbed for a real-socket handoff
+demonstration.
+
+\begin{table}[htbp]
+\centering
+\caption{Planned scope compared with the work documented at end semester.}
+\label{tab:plan_vs_actual}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.55in}YY}
+\toprule
+Mid-semester plan & Implemented work & How it is reported\\
+\midrule
+Build the evaluation in ns-3. & Implemented a Python discrete-event model and a separate Linux namespace testbed. & No ns-3 results are claimed.\\
+Compare with the published OLAPS scheduler. & Added a simplified UCB1-inspired throughput-reward comparator. & Named \metric{olaps\_ucb1\_proxy}; not treated as OLAPS.\\
+Use Round-Robin, MinRTT, ECF, and BLEST. & Implemented Round-Robin and MinRTT plus ECF- and BLEST-inspired rules. & The latter two are qualified as approximations.\\
+Run four controlled conditions. & Ran all four in the Python model; the kernel test used handoff only. & Model and Linux evidence have separate result tables.\\
+Demonstrate competitive performance against OLAPS. & Recorded scenario-dependent results and a Linux path-choice response. & No claim of an OLAPS-equivalent result or general kernel performance gain.\\
+Prepare a research-paper submission. & No submission evidence is in the project artifacts. & No acceptance, submission, or publication is claimed.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Python evaluation model}
+The report-aligned configuration is in \metric{configs/report\_aligned.yaml}.
+The experiment runner calls the simulator for six variants, four scenarios,
+and seeds 0 through 4, creating 120 run records. Each run schedules 1,800
+packets of 1,200 bytes at 0.35 ms dispatch intervals. Packet service and
+arrival times depend on the configured path rate, RTT, and loss probability.
+RTT and delivery-rate estimates are updated using an exponential moving
+average with weights 0.875 for the prior estimate and 0.125 for the current
+scenario value.
+
+The model tracks bytes in flight, congestion-window space, path outcomes, and
+packet arrival order. A fixed seed controls the loss draws for a run. The
+model is intentionally small and does not implement the full TCP/MPTCP
+protocol, Linux congestion control, real ACK processing, or real retransmission
+timers. A modeled first-attempt loss adds a delay penalty; the recorded loss
+count is therefore a model output, not a packet-capture count of retransmitted
+segments.
+
+\section{Evaluation scenarios}
+\begin{table}[htbp]
+\centering
+\caption{Path conditions used by the report-aligned model.}
+\label{tab:scenarios}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.35in}YY}
+\toprule
+Scenario & Wi-Fi-like path & Cellular-like path\\
+\midrule
+Handoff & Before midpoint: 22 ms, 22 Mbit/s, 0.3\% loss. After midpoint: 125 ms, 2.5 Mbit/s, 8\% loss. & Before midpoint: 65 ms, 10 Mbit/s, 0.8\% loss. After midpoint: 38 ms, 18 Mbit/s, 0.5\% loss.\\
+Burst loss & 24 ms, 20 Mbit/s; loss rises from 0.3\% to 18\% between 40\% and 58\% progress. & 48 ms, 12 Mbit/s, 0.6\% loss.\\
+Path asymmetry & 18 ms, 5 Mbit/s, 0.2\% loss. & 82 ms, 26 Mbit/s, 0.6\% loss.\\
+Progressive congestion & RTT rises from 20 to 115 ms; rate falls from 22 to 4 Mbit/s; loss rises from 0.2\% to 4.7\%. & 52 ms, 13 Mbit/s, 0.6\% loss.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+The values change over packet progress rather than wall-clock time in the
+discrete-event model. The four cases are controlled path conditions, not
+measurements from physical access networks.
+
+\section{Metrics}
+\begin{description}[leftmargin=1.55in,style=nextline]
+  \item[Goodput] Total modeled application bytes divided by the modeled
+  completion time.
+  \item[Completion time] Time at which the final modeled packet arrives.
+  \item[Delay percentiles] Percentiles of modeled arrival time minus packet
+  dispatch time, reported at p50, p95, and p99.
+  \item[Loss events] The count of sampled first-attempt losses. The simulator
+  does not execute a full retransmission protocol.
+  \item[Out-of-order bytes] Packet size multiplied by the number of packets
+  arriving ahead of the next expected sequence number. This is a simplified
+  ordering proxy, not a receiver-buffer occupancy measurement.
+  \item[Adaptation delay] For handoff and burst loss, the elapsed modeled time
+  from the event until a rolling 100-packet Wi-Fi share is at least 10
+  percentage points below the 100-packet pre-event share. Static asymmetry and
+  continuous congestion have no single event onset under this definition and
+  are marked N/A.
+  \item[Decision-call time] Host-measured scheduler function time in
+  microseconds. It is software overhead in this run environment, not network
+  latency, and is not used for a network-performance claim.
+\end{description}
+
+\section{Linux MPTCP testbed}
+The kernel experiment ran in an isolated Debian 12 virtual machine on an
+Apple-silicon Mac host. The topology has a client namespace, router namespace,
+and server namespace connected by two routed veth paths. The router applies
+delay, rate, and loss using \metric{tc netem}. The client and server create
+MPTCP sockets; the raw captures and verification files are saved with each
+run. Figure~\ref{fig:linux-topology} shows the experiment topology.
+
+The stock kernel was Linux \metric{6.1.0-57-cloud-arm64}. It provided MPTCP
+but no runtime selector for replacing its built-in scheduler. The proposed
+path score was therefore integrated into a separately built Debian Linux
+\metric{6.1.192-mptcp-lab} kernel. A tracepoint named
+\metric{mptcp\_\allowbreak schedlab\_\allowbreak pick} records the selected addresses and score inputs.
+The proposed logic is built into this alternate kernel; it is not a loadable
+module or a scheduler selected by a runtime sysctl.
+
+The test runner verifies protocol 262 at the endpoints, the requested byte
+count, that the transfer spans the handoff, and a socket snapshot showing two
+established subflows. The valid 16 MiB comparison uses
+\metric{stock-handoff-16m-02} and \metric{proposed-handoff-16m-01}. The earlier
+stock attempt \metric{stock-handoff-16m-01} is retained in the repository but
+excluded from comparison because its saved socket capture showed at most one
+active subflow.
+
+The kernel code has access to TCP state rather than the simulator's historical
+window series. It estimates loss from \metric{lost\_out/packets\_out} and
+variability from \metric{rttvar\_us/srtt\_us}; these are runtime proxies, not
+identical measurements to \(L_p\) and \(V_p\) in the simulator. The Linux
+implementation changes the built-in send-path selection function, so further
+code review and repeated kernel validation remain appropriate before treating
+it as a general scheduler replacement.
+
+\section{Project files and reproducibility}
+The main source and evidence paths used for this report are:
+\begin{itemize}
+  \item Scheduler and simulator: \path{src/mptcp_lab/schedulers.py},
+  \path{src/mptcp_lab/simulator.py}, and \path{src/mptcp_lab/scenarios.py}.
+  \item Experiment configurations: \path{configs/report_aligned.yaml} and
+  \path{configs/linux_testbed.yaml}.
+  \item Simulation records and traces: \path{results/report_aligned/}.
+  \item Linux patch, trial runner, and capture verifier:
+  \path{linux/mptcp-proposed-6.1.patch},
+  \path{linux/run_scheduler_trial.sh}, and
+  \path{linux/verify_mptcp_capture.py}.
+  \item Linux transfer records: \path{results/linux/}; kernel build and
+  trace evidence: \path{results/linux_scheduler/}.
+\end{itemize}
+
+\chapter{Results and Discussion}
+
+\section{Report-aligned model results}
+The primary model data set has 120 records: six scheduler variants, four
+scenarios, and five seeds per scheduler/scenario cell. Figure~\ref{fig:goodput}
+shows mean goodput, and Figure~\ref{fig:completion} shows mean completion
+time. Whiskers are descriptive normal-approximation margins computed as
+\(1.96s/\sqrt{n}\), where \(s\) is the sample standard deviation and \(n=5\).
+They summarize the five runs; they are not a significance test.
+
+\reportfigure{fig02_sim_goodput}{0.96}{Mean modeled goodput by scenario and scheduler. Bars show the five-seed mean; whiskers show the descriptive 95\% normal-approximation margin. The UCB1 comparator is a proxy, not OLAPS.}{fig:goodput}
+
+\reportfigure{fig03_sim_completion_time}{0.96}{Mean modeled completion time by scenario and scheduler. Lower values indicate earlier modeled completion. Whiskers show descriptive 95\% normal-approximation margins across five seeds.}{fig:completion}
+
+\begin{table}[htbp]
+\centering
+\caption{Proposed scheduler compared with the strongest other implemented variant in each scenario. Values are mean \(\pm\) descriptive 95\% normal-approximation margin from five seeded runs.}
+\label{tab:main_results}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.2in}YY}
+\toprule
+Scenario & Goodput (Mbit/s) & Completion time (ms)\\
+\midrule
+Handoff & Proposed: \(20.25\pm1.22\); best other: MinRTT/ECF-inspired/BLEST-inspired \(19.71\pm0.44\). & Proposed: \(856.24\pm48.47\); best other: MinRTT/ECF-inspired/BLEST-inspired \(877.14\pm19.07\).\\
+Burst loss & Proposed: \(25.80\pm0.52\); best other: UCB1 OLAPS proxy \(25.96\pm0.35\). & Proposed: \(670.16\pm13.51\); best other: UCB1 OLAPS proxy \(665.86\pm9.13\).\\
+Path asymmetry & Proposed: \(23.69\pm0.48\); best other: Round-Robin \(24.34\pm0.81\). & Proposed: \(729.69\pm14.77\); best other: Round-Robin \(710.64\pm23.13\).\\
+Progressive congestion & Proposed: \(20.38\pm0.56\); best other: ECF/BLEST-inspired \(21.13\pm0.43\). & Proposed: \(848.58\pm23.15\); best other: ECF/BLEST-inspired \(818.01\pm16.51\).\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Tail delay and modeled proxy metrics}
+Figure~\ref{fig:tail-delay} compares p95 and p99 modeled delays across the
+four scenarios. The handoff case shows the largest separation between
+Round-Robin and the path-aware methods. The high tail delay under
+Round-Robin in that case follows its continued distribution of packets across
+the degraded Wi-Fi-like path.
+
+\reportfigure{fig04_sim_tail_delay}{0.96}{Mean modeled p95 and p99 delay for each scheduler and scenario. These are simulator delay values averaged over five seeds; no physical-path latency is implied.}{fig:tail-delay}
+
+\reportfigure{fig05_sim_proxy_metrics}{0.96}{Mean modeled first-attempt loss events and out-of-order bytes. Both are simulation proxies; they are not packet-capture retransmissions or measured TCP receiver-buffer occupancy.}{fig:proxy-metrics}
+
+\begin{table}[htbp]
+\centering
+\caption{Proposed scheduler's modeled tail and response indicators. Means are calculated across five seeds.}
+\label{tab:tail_proxy}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.2in}rrrrY}
+\toprule
+Scenario & p95 (ms) & p99 (ms) & Loss events & OOO (MB) & Adaptation (ms)\\
+\midrule
+Handoff & 131.62 & 150.90 & 15.8 & 1.89 & 34.65\\
+Burst loss & 47.77 & 59.32 & 34.4 & 1.66 & 35.63\\
+Path asymmetry & 41.45 & 41.62 & 11.4 & 1.71 & N/A\\
+Progressive congestion & 130.79 & 150.17 & 25.2 & 1.92 & N/A\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Adaptation behavior}
+Figure~\ref{fig:adaptation} uses the project's event-response definition:
+time until a 100-packet Wi-Fi-share window falls by at least 10 percentage
+points relative to the pre-event window. The proposed scheduler's mean
+adaptation delay is 34.65 ms in handoff and 35.63 ms in burst loss. The
+Round-Robin burst-loss value is N/A because the trace did not meet the
+threshold. Static asymmetry and progressive congestion are also N/A because
+the definition requires a discrete event onset.
+
+\reportfigure{fig06_sim_adaptation}{0.92}{Mean simulator adaptation delay for the two abrupt-event scenarios. The 100-packet window and 10-percentage-point threshold are part of the metric definition; N/A values mean the threshold was not met or the scenario has no single event onset.}{fig:adaptation}
+
+Figure~\ref{fig:seed-trace} shows seed 0 as an example of the path-share
+response. In the handoff trace, the proposed scheduler quickly reduces its
+Wi-Fi-like path share after the modeled handoff. In the burst-loss trace, it
+reduces its share during the burst and restores it after the configured burst
+ends. These traces illustrate per-packet decisions; they are not averages
+across all seeds.
+
+\reportfigure{fig07_seed0_path_share}{0.96}{Illustrative seed-0 rolling Wi-Fi packet share for the proposed scheduler and Round-Robin. The rolling window contains 100 packets; dashed lines mark the configured event boundaries.}{fig:seed-trace}
+
+\section{Interpretation of the model comparison}
+\begin{itemize}
+  \item \textbf{Handoff:} the proposed scheduler has the highest mean goodput
+  among the implemented variants and a substantially lower modeled completion
+  time than Round-Robin. This is the clearest favorable case for the proposed
+  rule in this data set.
+  \item \textbf{Burst loss:} the proposed scheduler is close to the deterministic
+  baselines in mean goodput and has fewer modeled loss events than those
+  baselines. Its modeled out-of-order byte count is higher, and the UCB1 proxy
+  has slightly higher mean goodput and lower completion time. This is a
+  trade-off, not a result in which the proposed rule wins every metric.
+  \item \textbf{Path asymmetry:} Round-Robin leads in goodput and completion
+  time in this static case. The proposed score is close to the MinRTT,
+  ECF-inspired, and BLEST-inspired results.
+  \item \textbf{Progressive congestion:} ECF- and BLEST-inspired baselines
+  record the highest goodput and lowest completion time. The proposed variant
+  improves over Round-Robin but does not lead the case.
+  \item \textbf{Learning proxy:} the UCB1-inspired proxy is not the published
+  OLAPS method. Its results are retained for completeness and cannot support a
+  claim about performance relative to OLAPS.
+\end{itemize}
+
+All figures and values in this section are derived from
+\metric{results/report\_aligned/runs.csv}. The separate 100-run pilot is not
+added to these records. The saved regenerated copy differs in host-measured
+scheduler-call time; outcome metrics match. The canonical report-aligned file
+is used for all report figures and tables. Decision-call time is not plotted
+because it depends on host measurement conditions and is not a network metric.
+
+\section{Linux MPTCP feasibility runs}
+Three separate 64 MiB handoff transfers were completed with the stock Debian
+kernel. Each endpoint reported protocol 262, and the saved socket capture
+verified two active subflows.
+
+\begin{table}[htbp]
+\centering
+\caption{Three stock-kernel 64 MiB handoff feasibility transfers.}
+\label{tab:linux-64}
+\small
+\begin{tabular}{c r r r c c}
+\toprule
+Run & Bytes & Time (s) & Goodput (Mbit/s) & Protocol & Subflows\\
+\midrule
+1 & 67,108,864 & 127.278 & 4.218 & 262 & 2\\
+2 & 67,108,864 & 132.426 & 4.054 & 262 & 2\\
+3 & 67,108,864 & 111.489 & 4.815 & 262 & 2\\
+\midrule
+Mean & -- & 123.731 & 4.363 & Verified & 2\\
+Sample SD & -- & 10.910 & 0.401 & -- & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+This set verifies a repeated stock-kernel MPTCP handoff workflow. It is not
+pooled with the smaller proposed-scheduler trial below.
+
+\reportfigure{fig11_linux_64m_feasibility}{0.94}{Individual elapsed times and goodput values for the three 64 MiB stock-kernel handoff runs. The band shows one sample standard deviation around the mean; these runs are separate from the 16 MiB scheduler comparison.}{fig:linux-64}
+
+\section{Focused Linux scheduler trial}
+The valid scheduler comparison consists of one 16 MiB transfer per mode. Both
+transfers completed over two simultaneously established subflows, and both
+endpoints reported protocol 262.
+
+\begin{table}[htbp]
+\centering
+\caption{Valid 16 MiB Linux handoff observations.}
+\label{tab:linux-16}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.9in}YYrr}
+\toprule
+Mode & Kernel & Transfer size & Time (s) & Goodput (Mbit/s)\\
+\midrule
+Stock & \metric{6.1.0-\allowbreak 57-\allowbreak cloud-\allowbreak arm64} & 16,777,216 bytes & 15.919 & 8.431\\
+Proposed & \metric{6.1.192-\allowbreak mptcp-\allowbreak lab} & 16,777,216 bytes & 9.994 & 13.430\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\reportfigure{fig10_linux_16m_observation}{0.94}{Elapsed time and goodput from the valid 16 MiB handoff run in each mode. Each bar is one run; kernel releases differ and netem loss was not seeded, so the difference is descriptive only.}{fig:linux-16}
+
+The proposed-kernel trace provides direct evidence of path-choice change. For
+client-to-server decisions, Path 2 is selected 228 times out of 779 choices
+before the handoff marker (29.3\%) and 190 times out of 227 choices after it
+(83.7\%). Path 1 decisions fall from 551 to 37. One reverse-direction
+selection is preserved in the raw trace but excluded from these percentages.
+These are scheduler invocations, not packet counts or byte shares.
+
+\reportfigure{fig09_linux_path_choice}{0.88}{Client-to-server scheduler invocations before and after the handoff marker, reconstructed from the raw proposed-kernel trace. Reverse-direction decisions are excluded from both denominators.}{fig:linux-path-choice}
+
+\section{Linux testbed interpretation}
+\reportfigure{fig08_linux_testbed_topology}{0.98}{Isolated Debian Linux testbed with client, router, and server namespaces connected over two routed veth paths. Path 1 impairment is applied at four seconds. This is a virtual testbed, not a physical Wi-Fi/cellular experiment.}{fig:linux-topology}
+
+The testbed demonstrates three things. First, a genuine MPTCP connection can
+be created by the project transfer tool in the isolated environment. Second,
+two active subflows can be verified in the same captured socket snapshot.
+Third, the proposed score in the alternate kernel responds to a controlled
+path-1 impairment, as shown by the scheduler trace.
+
+The measured 16 MiB goodput values (8.431 and 13.430 Mbit/s) are one observed
+pair. The modes use different kernel releases and the configured netem loss
+was not seeded. The runs therefore establish that both versions execute and
+that the proposed trace responds to the handoff; they do not establish a
+general performance gain. A previous stock attempt was excluded because its
+capture did not show two active subflows.
+
+\section{Implementation challenges addressed}
+\begin{table}[htbp]
+\centering
+\caption{Selected implementation challenges and the evidence-based response.}
+\label{tab:challenges}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.65in}YY}
+\toprule
+Challenge & Response implemented & Evidence retained\\
+\midrule
+The host's container kernel did not expose MPTCP. & Used an isolated Debian 12 Linux VM with MPTCP enabled. & Kernel version, endpoint logs, and socket snapshots.\\
+The stock kernel did not offer a runtime scheduler selector. & Built an alternate Linux 6.1 kernel with the proposed logic in the built-in send-path selection function. & Patch, build configuration and logs, kernel package, and decision trace.\\
+The first small stock transfer did not prove two active paths. & Corrected the listener setup and kept the first attempt outside the valid comparison. & Excluded \metric{stock-handoff-16m-01}; used \metric{stock-handoff-16m-02}.\\
+The simulator learning baseline did not implement OLAPS. & Kept its explicit proxy name and documented the difference. & \metric{olaps\_ucb1\_proxy} code and run data.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\chapter{Conclusion and Future Work}
+
+\section{Conclusion}
+This semester produced a complete project implementation path for deterministic
+MPTCP packet scheduling. The proposed score is specified in terms of
+completion-time estimate, congestion-window backlog, recent loss, and loss
+volatility. It is evaluated in a Python model across four changing or
+heterogeneous path conditions and connected to real Linux MPTCP through a
+separate kernel build and an isolated two-path namespace testbed.
+
+The model results support the usefulness of path-aware decisions in the
+handoff case, while showing that performance depends on scenario and metric.
+The Linux evidence confirms MPTCP socket operation, two-subflow verification,
+and a trace-visible change in path selection after a handoff. The observed
+single-run throughput difference remains descriptive. The work is therefore
+presented as an implemented and validated prototype with clear next
+experiments, not as a universal scheduler-performance result.
+
+\section{Future work}
+\begin{enumerate}
+  \item Repeat the stock and proposed Linux trials several times with the same
+  transfer size, kernel source revision, congestion-control settings, and
+  controlled impairment configuration.
+  \item Extend the kernel comparison to burst loss, path asymmetry, and
+  progressive congestion, retaining the same socket and trace verification
+  for each run.
+  \item Review the patch against the stock scheduler's send-burst and
+  last-subflow reuse behavior, then document any intentional differences.
+  \item Align the kernel loss and variability inputs with the project score's
+  recent-window definitions, or report the two measurement definitions as
+  separate variants.
+  \item Evaluate parameter sensitivity for \(\lambda\), \(\gamma\), the
+  safety threshold, and the loss-window length before making broader
+  generalization claims.
+  \item Add validated baseline implementations if the final research question
+  requires direct comparison with published ECF, BLEST, or OLAPS methods.
+\end{enumerate}
+
+\clearpage
+\renewcommand{\bibname}{References}
+\begin{thebibliography}{9}
+\addcontentsline{toc}{chapter}{References}
+
+\bibitem{rfc8684}
+A. Ford, C. Raiciu, M. Handley, O. Bonaventure, and C. Paasch,
+\textquotedblleft TCP Extensions for Multipath Operation with Multiple Addresses,\textquotedblright
+\textit{RFC 8684}, Internet Engineering Task Force, Mar. 2020.
+[Online]. Available: \url{https://www.rfc-editor.org/rfc/rfc8684.html}.
+
+\bibitem{zeng}
+H. Zeng, L. Cui, F. P. Tso, and Z. Zhang,
+\textquotedblleft Optimizing multipath QUIC transmission over heterogeneous paths,\textquotedblright
+\textit{Computer Networks}, vol. 215, art. 109198, Oct. 2022,
+doi: 10.1016/j.comnet.2022.109198.
+
+\bibitem{lats}
+W. Yang, P. Dong, L. Cai, and W. Tang,
+\textquotedblleft Loss-aware throughput estimation scheduler for multi-path TCP in
+heterogeneous wireless networks,\textquotedblright
+\textit{IEEE Transactions on Wireless Communications}, vol. 20, no. 5,
+pp. 3336--3349, May 2021, doi: 10.1109/TWC.2021.3049300.
+
+\bibitem{olaps}
+Y. Xing, K. Xue, Y. Zhang, J. Han, J. Li, and D. S. L. Wei,
+\textquotedblleft An online learning assisted packet scheduler for MPTCP in mobile networks,\textquotedblright
+\textit{IEEE/ACM Transactions on Networking}, vol. 31, no. 5,
+pp. 2297--2312, Oct. 2023, doi: 10.1109/TNET.2023.3246168.
+
+\bibitem{mams}
+W. Yang, L. Cai, S. Shu, J. Pan, and A. Sepahi,
+\textquotedblleft MAMS: Mobility-aware multipath scheduler for MPQUIC,\textquotedblright
+\textit{IEEE/ACM Transactions on Networking}, vol. 32, no. 4,
+pp. 3237--3252, Aug. 2024, doi: 10.1109/TNET.2024.3382269.
+
+\bibitem{lee}
+S. Lee and J. Yoo,
+\textquotedblleft Reinforcement learning based multipath QUIC scheduler for multimedia
+streaming,\textquotedblright \textit{Sensors}, vol. 22, no. 17, art. 6333,
+Aug. 2022, doi: 10.3390/s22176333.
+
+\bibitem{linuxdocs}
+The Linux Kernel Documentation,
+\textquotedblleft Multipath TCP (MPTCP).\textquotedblright [Online]. Available:
+\url{https://docs.kernel.org/networking/mptcp.html}. Accessed: Dec. 2026.
+
+\end{thebibliography}
+
+\end{document}

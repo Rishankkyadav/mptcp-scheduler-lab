@@ -1,0 +1,323 @@
+--- a/include/trace/events/mptcp.h
++++ b/include/trace/events/mptcp.h
+@@ -65,1 +65,38 @@
++TRACE_EVENT(mptcp_schedlab_pick,
++
++	TP_PROTO(__be32 saddr, __be32 daddr, u64 score_us, u32 rtt_us,
++		 u64 backlog_bytes, u64 cwnd_bytes, u32 loss_ppm,
++		 u32 rttvar_us),
++
++	TP_ARGS(saddr, daddr, score_us, rtt_us, backlog_bytes, cwnd_bytes,
++		loss_ppm, rttvar_us),
++
++	TP_STRUCT__entry(
++		__field(__be32, saddr)
++		__field(__be32, daddr)
++		__field(u64, score_us)
++		__field(u32, rtt_us)
++		__field(u64, backlog_bytes)
++		__field(u64, cwnd_bytes)
++		__field(u32, loss_ppm)
++		__field(u32, rttvar_us)
++	),
++
++	TP_fast_assign(
++		__entry->saddr = saddr;
++		__entry->daddr = daddr;
++		__entry->score_us = score_us;
++		__entry->rtt_us = rtt_us;
++		__entry->backlog_bytes = backlog_bytes;
++		__entry->cwnd_bytes = cwnd_bytes;
++		__entry->loss_ppm = loss_ppm;
++		__entry->rttvar_us = rttvar_us;
++	),
++
++	TP_printk("saddr=%pI4 daddr=%pI4 score_us=%llu rtt_us=%u backlog_bytes=%llu cwnd_bytes=%llu loss_ppm=%u rttvar_us=%u",
++		  &__entry->saddr, &__entry->daddr, __entry->score_us,
++		  __entry->rtt_us, __entry->backlog_bytes, __entry->cwnd_bytes,
++		  __entry->loss_ppm, __entry->rttvar_us)
++);
++
+ DECLARE_EVENT_CLASS(mptcp_dump_mpext,
+--- a/net/mptcp/protocol.c
++++ b/net/mptcp/protocol.c
+@@ -535,9 +535,0 @@
+-static void mptcp_set_timeout(struct sock *sk)
+-{
+-	struct mptcp_subflow_context *subflow;
+-	long tout = 0;
+-
+-	mptcp_for_each_subflow(mptcp_sk(sk), subflow)
+-		tout = max(tout, mptcp_timeout_from_subflow(subflow));
+-	__mptcp_set_timeout(sk, tout);
+-}
+@@ -1523,103 +1523,166 @@
+-#define SSK_MODE_ACTIVE	0
+-#define SSK_MODE_BACKUP	1
+-#define SSK_MODE_MAX	2
+-
+-/* implement the mptcp packet scheduler;
+- * returns the subflow that will transmit the next DSS
+- * additionally updates the rtx timeout
+- */
+-static struct sock *mptcp_subflow_get_send(struct mptcp_sock *msk)
+-{
+-	struct subflow_send_info send_info[SSK_MODE_MAX];
+-	struct mptcp_subflow_context *subflow;
+-	struct sock *sk = (struct sock *)msk;
+-	u32 pace, burst, wmem;
+-	int i, nr_active = 0;
+-	struct sock *ssk;
+-	u64 linger_time;
+-	long tout = 0;
+-
+-	sock_owned_by_me(sk);
+-
+-	if (__mptcp_check_fallback(msk)) {
+-		if (!msk->first)
+-			return NULL;
+-		return __tcp_can_send(msk->first) &&
+-		       sk_stream_memory_free(msk->first) ? msk->first : NULL;
+-	}
+-
+-	/* re-use last subflow, if the burst allow that */
+-	if (msk->last_snd && msk->snd_burst > 0 &&
+-	    sk_stream_memory_free(msk->last_snd) &&
+-	    mptcp_subflow_active(mptcp_subflow_ctx(msk->last_snd))) {
+-		mptcp_set_timeout(sk);
+-		return msk->last_snd;
+-	}
+-
+-	/* pick the subflow with the lower wmem/wspace ratio */
+-	for (i = 0; i < SSK_MODE_MAX; ++i) {
+-		send_info[i].ssk = NULL;
+-		send_info[i].linger_time = -1;
+-	}
+-
+-	mptcp_for_each_subflow(msk, subflow) {
+-		bool backup = subflow->backup || subflow->request_bkup;
+-
+-		trace_mptcp_subflow_get_send(subflow);
+-		ssk =  mptcp_subflow_tcp_sock(subflow);
+-		if (!mptcp_subflow_active(subflow))
+-			continue;
+-
+-		tout = max(tout, mptcp_timeout_from_subflow(subflow));
+-		nr_active += !backup;
+-		pace = subflow->avg_pacing_rate;
+-		if (unlikely(!pace)) {
+-			/* init pacing rate from socket */
+-			subflow->avg_pacing_rate = READ_ONCE(ssk->sk_pacing_rate);
+-			pace = subflow->avg_pacing_rate;
+-			if (!pace)
+-				continue;
+-		}
+-
+-		linger_time = div_u64((u64)READ_ONCE(ssk->sk_wmem_queued) << 32, pace);
+-		if (linger_time < send_info[backup].linger_time) {
+-			send_info[backup].ssk = ssk;
+-			send_info[backup].linger_time = linger_time;
+-		}
+-	}
+-	__mptcp_set_timeout(sk, tout);
+-
+-	/* pick the best backup if no other subflow is active */
+-	if (!nr_active)
+-		send_info[SSK_MODE_ACTIVE].ssk = send_info[SSK_MODE_BACKUP].ssk;
+-
+-	/* According to the blest algorithm, to avoid HoL blocking for the
+-	 * faster flow, we need to:
+-	 * - estimate the faster flow linger time
+-	 * - use the above to estimate the amount of byte transferred
+-	 *   by the faster flow
+-	 * - check that the amount of queued data is greter than the above,
+-	 *   otherwise do not use the picked, slower, subflow
+-	 * We select the subflow with the shorter estimated time to flush
+-	 * the queued mem, which basically ensure the above. We just need
+-	 * to check that subflow has a non empty cwin.
+-	 */
+-	ssk = send_info[SSK_MODE_ACTIVE].ssk;
+-	if (!ssk || !sk_stream_memory_free(ssk))
+-		return NULL;
+-
+-	burst = min_t(int, MPTCP_SEND_BURST_SIZE, mptcp_wnd_end(msk) - msk->snd_nxt);
+-	wmem = READ_ONCE(ssk->sk_wmem_queued);
+-	if (!burst) {
+-		msk->last_snd = NULL;
+-		return ssk;
+-	}
+-
+-	subflow = mptcp_subflow_ctx(ssk);
+-	subflow->avg_pacing_rate = div_u64((u64)subflow->avg_pacing_rate * wmem +
+-					   READ_ONCE(ssk->sk_pacing_rate) * burst,
+-					   burst + wmem);
+-	msk->last_snd = ssk;
+-	msk->snd_burst = burst;
+-	return ssk;
+-}
++#define MPTCP_SCHEDLAB_SCALE		1000000ULL
++#define MPTCP_SCHEDLAB_LOSS_LIMIT_PPM	200000
++
++struct mptcp_schedlab_metrics {
++	u64 score_us;
++	u64 backlog_bytes;
++	u64 cwnd_bytes;
++	u32 rtt_us;
++	u32 loss_ppm;
++	u32 rttvar_us;
++};
++
++struct mptcp_schedlab_candidate {
++	struct sock *ssk;
++	struct mptcp_subflow_context *subflow;
++	struct mptcp_schedlab_metrics metrics;
++};
++
++static void mptcp_schedlab_score(struct mptcp_subflow_context *subflow,
++				 struct sock *ssk,
++				 struct mptcp_schedlab_metrics *metrics)
++{
++	struct tcp_sock *tp = tcp_sk(ssk);
++	u64 pace = READ_ONCE(subflow->avg_pacing_rate);
++	u64 backlog = READ_ONCE(ssk->sk_wmem_queued);
++	u64 cwnd_bytes, backlog_factor, loss_factor, loss_scaled;
++	u64 volatility_scaled, base_us;
++	u32 rtt_us = max_t(u32, tp->srtt_us >> 3, 1);
++
++	if (!pace)
++		pace = max_t(u64, READ_ONCE(ssk->sk_pacing_rate), 1);
++
++	cwnd_bytes = (u64)tp->snd_cwnd * max_t(u32, tp->mss_cache, 1);
++	loss_scaled = min_t(u64,
++			    div64_u64((u64)tp->lost_out * MPTCP_SCHEDLAB_SCALE,
++				      max_t(u32, tp->packets_out, 1)),
++			    MPTCP_SCHEDLAB_SCALE);
++	volatility_scaled = min_t(u64,
++				  div64_u64((u64)tp->rttvar_us *
++					    MPTCP_SCHEDLAB_SCALE, rtt_us),
++				  MPTCP_SCHEDLAB_SCALE);
++	backlog_factor = MPTCP_SCHEDLAB_SCALE +
++			 div64_u64(backlog * MPTCP_SCHEDLAB_SCALE,
++				   max_t(u64, cwnd_bytes, 1));
++	loss_factor = MPTCP_SCHEDLAB_SCALE +
++		      div64_u64(5 * loss_scaled *
++				(MPTCP_SCHEDLAB_SCALE +
++				 3 * volatility_scaled),
++				MPTCP_SCHEDLAB_SCALE);
++	base_us = rtt_us + div64_u64(backlog * USEC_PER_SEC, pace);
++
++	metrics->score_us = div64_u64(base_us * backlog_factor,
++				      MPTCP_SCHEDLAB_SCALE);
++	metrics->score_us = div64_u64(metrics->score_us * loss_factor,
++				      MPTCP_SCHEDLAB_SCALE);
++	metrics->backlog_bytes = backlog;
++	metrics->cwnd_bytes = cwnd_bytes;
++	metrics->rtt_us = rtt_us;
++	metrics->loss_ppm = div64_u64(loss_scaled * 1000000,
++				      MPTCP_SCHEDLAB_SCALE);
++	metrics->rttvar_us = tp->rttvar_us;
++}
++
++static void mptcp_schedlab_update(struct mptcp_schedlab_candidate *best,
++				  struct mptcp_subflow_context *subflow,
++				  struct sock *ssk,
++				  const struct mptcp_schedlab_metrics *metrics)
++{
++	if (best->ssk && metrics->score_us >= best->metrics.score_us)
++		return;
++
++	best->ssk = ssk;
++	best->subflow = subflow;
++	best->metrics = *metrics;
++}
++
++/* Use the proposed completion-time, backlog, and loss score on each pick. */
++static struct sock *mptcp_subflow_get_send(struct mptcp_sock *msk)
++{
++	struct mptcp_schedlab_candidate active = {};
++	struct mptcp_schedlab_candidate active_safe = {};
++	struct mptcp_schedlab_candidate backup = {};
++	struct mptcp_schedlab_candidate backup_safe = {};
++	struct mptcp_subflow_context *subflow;
++	struct mptcp_schedlab_candidate *best;
++	struct mptcp_schedlab_metrics metrics;
++	struct sock *sk = (struct sock *)msk;
++	struct sock *ssk;
++	u32 burst, wmem;
++	int nr_active = 0;
++	long tout = 0;
++
++	sock_owned_by_me(sk);
++
++	if (__mptcp_check_fallback(msk)) {
++		if (!msk->first)
++			return NULL;
++		return __tcp_can_send(msk->first) &&
++		       sk_stream_memory_free(msk->first) ? msk->first : NULL;
++	}
++
++	mptcp_for_each_subflow(msk, subflow) {
++		bool is_backup = subflow->backup || subflow->request_bkup;
++
++		trace_mptcp_subflow_get_send(subflow);
++		ssk = mptcp_subflow_tcp_sock(subflow);
++		if (!mptcp_subflow_active(subflow))
++			continue;
++
++		tout = max(tout, mptcp_timeout_from_subflow(subflow));
++		nr_active += !is_backup;
++		if (!sk_stream_memory_free(ssk))
++			continue;
++		if (unlikely(!subflow->avg_pacing_rate)) {
++			subflow->avg_pacing_rate = READ_ONCE(ssk->sk_pacing_rate);
++			if (!subflow->avg_pacing_rate)
++				continue;
++		}
++
++		mptcp_schedlab_score(subflow, ssk, &metrics);
++		if (is_backup) {
++			mptcp_schedlab_update(&backup, subflow, ssk, &metrics);
++			if (metrics.loss_ppm <= MPTCP_SCHEDLAB_LOSS_LIMIT_PPM)
++				mptcp_schedlab_update(&backup_safe, subflow, ssk,
++						      &metrics);
++		} else {
++			mptcp_schedlab_update(&active, subflow, ssk, &metrics);
++			if (metrics.loss_ppm <= MPTCP_SCHEDLAB_LOSS_LIMIT_PPM)
++				mptcp_schedlab_update(&active_safe, subflow, ssk,
++						      &metrics);
++		}
++	}
++	__mptcp_set_timeout(sk, tout);
++
++	if (nr_active)
++		best = active_safe.ssk ? &active_safe : &active;
++	else
++		best = backup_safe.ssk ? &backup_safe : &backup;
++	ssk = best->ssk;
++	if (!ssk)
++		return NULL;
++
++	trace_mptcp_schedlab_pick(inet_sk(ssk)->inet_saddr,
++				  inet_sk(ssk)->inet_daddr,
++				  best->metrics.score_us,
++				  best->metrics.rtt_us,
++				  best->metrics.backlog_bytes,
++				  best->metrics.cwnd_bytes,
++				  best->metrics.loss_ppm,
++				  best->metrics.rttvar_us);
++
++	burst = min_t(int, MPTCP_SEND_BURST_SIZE, mptcp_wnd_end(msk) - msk->snd_nxt);
++	wmem = READ_ONCE(ssk->sk_wmem_queued);
++	if (!burst) {
++		msk->last_snd = NULL;
++		return ssk;
++	}
++
++	subflow = best->subflow;
++	subflow->avg_pacing_rate = div_u64((u64)subflow->avg_pacing_rate * wmem +
++					   READ_ONCE(ssk->sk_pacing_rate) * burst,
++					   burst + wmem);
++	msk->last_snd = ssk;
++	msk->snd_burst = burst;
++	return ssk;
++}

@@ -1,0 +1,92 @@
+{
+  "baseline_64m": {
+    "rows": [
+      {
+        "scenario": "handoff",
+        "repetition": "1",
+        "bytes": "67108864",
+        "elapsed_seconds": "127.27760898000008",
+        "goodput_mbps": "4.2181096604695165",
+        "socket_protocol": "262",
+        "active_subflows": "2",
+        "client_verification": "SO_PROTOCOL",
+        "server_verification": "SO_PROTOCOL",
+        "scheduler": "kernel-built-in-default"
+      },
+      {
+        "scenario": "handoff",
+        "repetition": "2",
+        "bytes": "67108864",
+        "elapsed_seconds": "132.42615252199994",
+        "goodput_mbps": "4.054115458129086",
+        "socket_protocol": "262",
+        "active_subflows": "2",
+        "client_verification": "SO_PROTOCOL",
+        "server_verification": "SO_PROTOCOL",
+        "scheduler": "kernel-built-in-default"
+      },
+      {
+        "scenario": "handoff",
+        "repetition": "3",
+        "bytes": "67108864",
+        "elapsed_seconds": "111.48940138500006",
+        "goodput_mbps": "4.815443489072598",
+        "socket_protocol": "262",
+        "active_subflows": "2",
+        "client_verification": "SO_PROTOCOL",
+        "server_verification": "SO_PROTOCOL",
+        "scheduler": "kernel-built-in-default"
+      }
+    ],
+    "elapsed_mean_s": 123.7310542956667,
+    "elapsed_sd_s": 10.909648236304033,
+    "elapsed_min_s": 111.48940138500006,
+    "elapsed_max_s": 132.42615252199994,
+    "goodput_mean_mbps": 4.362556202557067,
+    "goodput_sd_mbps": 0.4006915213925407,
+    "goodput_min_mbps": 4.054115458129086,
+    "goodput_max_mbps": 4.815443489072598
+  },
+  "comparison_16m": {
+    "stock": {
+      "scheduler": "stock",
+      "run_id": "stock-handoff-16m-02",
+      "kernel": "6.1.0-57-cloud-arm64",
+      "transfer_bytes": "16777216",
+      "elapsed_seconds": "15.919104692",
+      "goodput_mbps": "8.431235964",
+      "socket_protocol": "262",
+      "active_subflows": "2"
+    },
+    "proposed": {
+      "scheduler": "proposed",
+      "run_id": "proposed-handoff-16m-01",
+      "kernel": "6.1.192-mptcp-lab",
+      "transfer_bytes": "16777216",
+      "elapsed_seconds": "9.993991531",
+      "goodput_mbps": "13.429842079",
+      "socket_protocol": "262",
+      "active_subflows": "2"
+    }
+  },
+  "path_choice": {
+    "before": {
+      "path1_count": 551,
+      "path2_count": 228,
+      "total_client_to_server": 779,
+      "path1_share_percent": 70.73170731707317,
+      "path2_share_percent": 29.26829268292683,
+      "reverse_direction": {}
+    },
+    "after": {
+      "path1_count": 37,
+      "path2_count": 190,
+      "total_client_to_server": 227,
+      "path1_share_percent": 16.29955947136564,
+      "path2_share_percent": 83.70044052863436,
+      "reverse_direction": {
+        "Path 1": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+Linux lima-mptcp-testbed 6.1.0-57-cloud-arm64 #1 SMP Debian 6.1.192-3 (2026-11-26) aarch64 GNU/Linux
+
+ip utility, iproute2-6.1.0, libbpf 1.1.2
+tc utility, iproute2-6.1.0, libbpf 1.1.2
+ss utility, iproute2-6.1.0
+Python 3.11.2
+1
+MPTCP scheduler: kernel-built-in-default; runtime selector not exposed
+iproute2 6.1.0-3
+python3 3.11.2-1+b1

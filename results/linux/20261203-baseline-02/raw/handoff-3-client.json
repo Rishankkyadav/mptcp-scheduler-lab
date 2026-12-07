@@ -1,0 +1,1 @@
+{"bytes_sent": 67108864, "elapsed_seconds": 111.48940138500006, "goodput_mbps": 4.815443489072598, "role": "client", "server_bytes_received": 67108864, "socket_protocol": 262, "timestamp_utc": "2026-12-03T13:40:31.573567+00:00", "verification_method": "SO_PROTOCOL"}

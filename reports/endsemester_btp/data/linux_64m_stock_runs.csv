@@ -1,0 +1,4 @@
+scenario,repetition,bytes,elapsed_seconds,goodput_mbps,socket_protocol,active_subflows,client_verification,server_verification,scheduler
+handoff,1,67108864,127.27760898000008,4.2181096604695165,262,2,SO_PROTOCOL,SO_PROTOCOL,kernel-built-in-default
+handoff,2,67108864,132.42615252199994,4.054115458129086,262,2,SO_PROTOCOL,SO_PROTOCOL,kernel-built-in-default
+handoff,3,67108864,111.48940138500006,4.815443489072598,262,2,SO_PROTOCOL,SO_PROTOCOL,kernel-built-in-default

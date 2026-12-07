@@ -1,0 +1,68 @@
+
+=== handoff-1-initial 2026-12-03T19:00:04+05:30 ===
+qdisc noqueue 0: dev lo root refcnt 2 
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc netem 8001: dev r1c root refcnt 3 limit 1000 delay 10ms loss 0.2% rate 20Mbit
+ Sent 2739686 bytes 34887 pkt (dropped 77, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc netem 8002: dev r2c root refcnt 3 limit 1000 delay 35ms loss 0.5% rate 10Mbit
+ Sent 739564 bytes 9332 pkt (dropped 42, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc netem 8003: dev r1s root refcnt 3 limit 1000 delay 10ms loss 0.2% rate 20Mbit
+ Sent 113733182 bytes 75341 pkt (dropped 91, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc netem 8004: dev r2s root refcnt 3 limit 1000 delay 35ms loss 0.5% rate 10Mbit
+ Sent 29838132 bytes 19914 pkt (dropped 52, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+
+=== handoff-path-degraded 2026-12-03T19:00:09+05:30 ===
+qdisc noqueue 0: dev lo root refcnt 2 
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc netem 8001: dev r1c root refcnt 3 limit 1000 delay 120ms loss 1% rate 5Mbit
+ Sent 2946752 bytes 37502 pkt (dropped 81, overlimits 0 requeues 0) 
+ backlog 390b 5p requeues 0
+qdisc netem 8002: dev r2c root refcnt 3 limit 1000 delay 35ms loss 0.5% rate 10Mbit
+ Sent 840454 bytes 10575 pkt (dropped 49, overlimits 0 requeues 0) 
+ backlog 234b 3p requeues 0
+qdisc netem 8003: dev r1s root refcnt 3 limit 1000 delay 120ms loss 1% rate 5Mbit
+ Sent 122033488 bytes 80878 pkt (dropped 99, overlimits 0 requeues 0) 
+ backlog 18048b 6p requeues 0
+qdisc netem 8004: dev r2s root refcnt 3 limit 1000 delay 35ms loss 0.5% rate 10Mbit
+ Sent 33506330 bytes 22383 pkt (dropped 62, overlimits 0 requeues 0) 
+ backlog 13626b 5p requeues 0
+
+=== handoff-2-initial 2026-12-03T19:01:59+05:30 ===
+qdisc noqueue 0: dev lo root refcnt 2 
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc netem 8001: dev r1c root refcnt 3 limit 1000 delay 10ms loss 0.2% rate 20Mbit
+ Sent 3307930 bytes 42021 pkt (dropped 131, overlimits 0 requeues 0) 
+ backlog 156b 2p requeues 0
+qdisc netem 8002: dev r2c root refcnt 3 limit 1000 delay 35ms loss 0.5% rate 10Mbit
+ Sent 1983672 bytes 25066 pkt (dropped 119, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc netem 8003: dev r1s root refcnt 3 limit 1000 delay 10ms loss 0.2% rate 20Mbit
+ Sent 135295448 bytes 89800 pkt (dropped 156, overlimits 0 requeues 0) 
+ backlog 234b 3p requeues 0
+qdisc netem 8004: dev r2s root refcnt 3 limit 1000 delay 35ms loss 0.5% rate 10Mbit
+ Sent 81187432 bytes 54058 pkt (dropped 148, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+
+=== handoff-path-degraded 2026-12-03T19:02:04+05:30 ===
+qdisc noqueue 0: dev lo root refcnt 2 
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc netem 8001: dev r1c root refcnt 3 limit 1000 delay 120ms loss 1% rate 5Mbit
+ Sent 3533002 bytes 44887 pkt (dropped 136, overlimits 0 requeues 0) 
+ backlog 720b 8p requeues 0
+qdisc netem 8002: dev r2c root refcnt 3 limit 1000 delay 35ms loss 0.5% rate 10Mbit
+ Sent 2097162 bytes 26465 pkt (dropped 127, overlimits 0 requeues 0) 
+ backlog 546b 7p requeues 0
+qdisc netem 8003: dev r1s root refcnt 3 limit 1000 delay 120ms loss 1% rate 5Mbit
+ Sent 144360422 bytes 95811 pkt (dropped 161, overlimits 0 requeues 0) 
+ backlog 30280b 14p requeues 0
+qdisc netem 8004: dev r2s root refcnt 3 limit 1000 delay 35ms loss 0.5% rate 10Mbit
+ Sent 85408330 bytes 56865 pkt (dropped 155, overlimits 0 requeues 0) 
+ backlog 43858b 17p requeues 0

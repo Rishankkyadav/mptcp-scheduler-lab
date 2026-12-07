@@ -1,0 +1,170 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\usepackage[a4paper,margin=0.72in,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,tabularx,array,enumitem,xcolor,fancyhdr,hyperref,graphicx,microtype}
+\definecolor{NSUTred}{HTML}{B51F35}
+\definecolor{PaleRed}{HTML}{F8EFF1}
+\definecolor{Dark}{HTML}{30343B}
+\hypersetup{colorlinks=true,urlcolor=NSUTred,linkcolor=Dark,pdftitle={MPTCP Scheduler Lab: Viva Preparation Guide},pdfauthor={Rishank, Yuvraj Singh, Piyush Srivastava}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\setlist[itemize]{leftmargin=1.35em,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=1.5em,itemsep=3pt,topsep=3pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small MPTCP Scheduler Lab}
+\fancyhead[R]{\small Final Viva Notes}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\newcommand{\term}[1]{\textbf{#1}}
+\newcommand{\say}[1]{\begin{quote}\small\itshape #1\end{quote}}
+\newcommand{\answer}[2]{\textbf{Q: #1}\\[-2pt]#2\par\vspace{3pt}}
+\begin{document}
+
+% Cover
+\thispagestyle{empty}
+\begin{center}
+\vspace*{0.42in}
+\includegraphics[width=1.12in]{figures/nsut_logo.png}\\[0.18in]
+{\Large\bfseries NETAJI SUBHAS UNIVERSITY OF TECHNOLOGY}\\[4pt]
+{\large Department of Information Technology}\\[0.55in]
+{\color{NSUTred}\rule{0.88\textwidth}{1.2pt}}\\[0.34in]
+{\LARGE\bfseries Deterministic Adaptive Packet Scheduling}\\[5pt]
+{\Large\bfseries for Multipath TCP (MPTCP)}\\[0.25in]
+{\large Final Viva Preparation Guide}\\[0.55in]
+\begin{tabular}{rl}
+\textbf{Students:} & Rishank (2023UIT3065)\\
+ & Yuvraj Singh (2023UIT3075)\\
+ & Piyush Srivastava (2023UIT3077)\\[7pt]
+\textbf{Supervisor:} & Mr. Satish Kumar Singh
+\end{tabular}\\[0.48in]
+\colorbox{PaleRed}{\parbox{0.82\textwidth}{\centering\small
+This guide is a speaking aid. It separates the Python model from the Linux MPTCP evidence, and keeps each result within what the recorded experiments support.}}\\[0.5in]
+{\small December 2026}
+\end{center}
+\newpage
+
+\section*{1. The project in plain language}
+Ordinary TCP usually sends one connection over one network path. \term{Multipath TCP (MPTCP)} can use more than one path at once while still presenting one connection to the application. For example, a device might have Wi-Fi and cellular available. The scheduler is the part that chooses which path should carry each outgoing piece of data.
+
+Our project asks: \term{can a simple, explainable rule choose paths using several live signals, including how unstable packet loss is?} The rule estimates how soon data could arrive on each path, increases the score for a path with a crowded congestion window, and adds a stronger penalty when loss is both high and volatile. The path with the lowest score is preferred.
+
+\say{Our work has two parts. First, we compared scheduler ideas in a repeatable Python model. Then we integrated the proposed score into a separate Linux kernel and verified it on a real two-subflow MPTCP connection in an isolated virtual testbed. The model explores several scenarios; the Linux demonstration currently covers a controlled handoff.}
+
+\subsection*{A 12-minute speaking flow}
+Use this as a timing guide and adapt the section names to the slides in your deck.
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries}p{0.24\textwidth} X r}
+\toprule
+Part & Main point to explain & Time\\
+\midrule
+Problem and motivation & Multiple paths differ; a poor choice can add delay and reordering. & 1:15\\
+Aim and proposed idea & Explain the deterministic, multi-signal path score. & 2:00\\
+Python model & Scenarios, scheduler baselines, matched seeds and what the model measures. & 2:00\\
+Model observations & Show where the proposed rule helped and where it did not lead. & 1:30\\
+Linux testbed & Explain the namespaces, two veth paths, traffic shaping and kernel patch. & 2:00\\
+Linux evidence & Show verified MPTCP subflows, path-choice change and the one-run caveat. & 1:45\\
+Limits and next steps & State what remains to test, then close with the contribution. & 1:30\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{A concise opening}
+\say{MPTCP can use multiple network paths for one connection, but those paths may have different delay, capacity and loss. Our project studies a deterministic scheduler that combines those signals, including recent loss variability. We evaluated it in a Python model and then integrated it into a separate Linux kernel for a controlled two-path handoff demonstration. The results show the system runs and responds to a path change; the Linux comparison is still a small feasibility result, not proof of a general performance improvement.}
+
+\section*{2. How the scheduling rule works}
+For each eligible path $p$, the model calculates:
+\[
+S_p=\left(R_p+\frac{B_p}{\widehat C_p}\right)
+\left(1+\frac{B_p}{\max(\mathrm{cwnd}_p,\epsilon)}\right)
+\left(1+\lambda L_p(1+\gamma V_p)\right).
+\]
+The scheduler prefers the path with the \term{lowest} score.
+
+\begin{itemize}
+  \item $R$: smoothed round-trip time, or the recent estimate of a trip to the receiver and back.
+  \item $B$: bytes already in flight; $\widehat C$: estimated delivery rate. Their ratio estimates how long the current backlog may take to clear.
+  \item $\mathrm{cwnd}$: the congestion window, which limits how much unacknowledged data TCP may keep in flight. The second factor raises the score when the backlog is large compared with this limit.
+  \item $L$: recent average loss. $V$: how much the recent loss averages vary from one window to the next. A volatile path receives a larger loss penalty.
+  \item $\lambda=5$ and $\gamma=3$ are fixed weights. The model uses ten outcomes per loss window, up to six recent window averages for volatility, and a 20\% loss safety threshold.
+\end{itemize}
+
+In everyday terms: estimate the wait, add a crowding penalty, then add a loss penalty. If loss is changing sharply, make that penalty stronger. This is a hand-designed rule, not a formula learned from the reported outcomes. If every path exceeds the safety threshold, the implementation falls back to the available paths and still picks one; it does not get stuck with no choice. The current design does not use a hold-down timer.
+
+\section*{3. What we built and how we tested it}
+\subsection*{Python scheduler model}
+The Python code is a discrete-event model: it advances a simulated transfer using configured path conditions. It is useful for repeatable comparisons, but it is \term{not a full TCP stack}. It does not reproduce real kernel ACK handling, congestion-control timing, retransmission timers or every MPTCP interaction.
+
+The report-aligned experiment has six scheduler variants, four scenarios and five matched seeds: $6\times4\times5=120$ run records. The scenarios are handoff, burst loss, path asymmetry and progressive congestion. The variants are Round-Robin, MinRTT, ECF-inspired, BLEST-inspired, the proposed score, and a UCB1-inspired throughput-learning proxy. The last one is a small comparison baseline, \term{not a reproduction of the OLAPS paper}. ECF and BLEST are also inspectable approximations in this model.
+
+Matched seeds mean each scheduler gets the same random seed within a scenario. That makes the conditions more comparable. The runs record modeled goodput and completion time, delay percentiles, loss and out-of-order proxies, path share, and adaptation delay for abrupt events. Model proxies should be described as model measurements, not real network packet measurements.
+
+\subsection*{Linux MPTCP testbed}
+The real-stack trial ran in an isolated Debian 12 Lima virtual machine on the Mac. Three Linux network namespaces acted as client, router and server. Two routed virtual Ethernet (veth) paths connected them. Linux \texttt{tc netem} imposed delay, rate and loss; Path 1 was degraded after four seconds to create a handoff. These are virtual paths that emulate changing network conditions, not physical Wi-Fi and cellular radios.
+
+The proposed score was built into a separate Linux 6.1.192 kernel because the stock guest kernel had no runtime scheduler selector. The stock kernel was kept available. The runner used real MPTCP sockets, checked protocol number 262 at both endpoints, and captured socket state showing two established subflows. A kernel tracepoint recorded which path the scheduler selected. Kernel-side loss and volatility signals are approximations based on available TCP counters; they are not identical to the Python model's rolling history.
+
+\newpage
+\section*{4. Results: what they show and what they do not}
+\subsection*{Python model observations}
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\bfseries}p{0.24\textwidth} X}
+\toprule
+Scenario & Plain-language reading\\
+\midrule
+Handoff & Proposed goodput averaged 20.25 Mbit/s; Round-Robin averaged 9.62 Mbit/s. The proposed rule shifted away from the modeled degraded path.\\
+Burst loss & Proposed averaged 25.80 Mbit/s; the UCB1-inspired proxy averaged 25.96 Mbit/s. The proposed rule did not lead every comparison.\\
+Path asymmetry & Round-Robin averaged 24.34 Mbit/s and proposed 23.69 Mbit/s. The proposed rule was not best in this fixed scenario.\\
+Progressive congestion & ECF- and BLEST-inspired variants led the modeled goodput comparison. The proposed rule is not a universal winner.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+These values are averages from five simulated seeds per scheduler and scenario. They are descriptive model results. They do not prove that the same ranking will occur on a physical network or Linux kernel.
+
+\subsection*{Linux handoff demonstration}
+The corrected 16 MiB stock-kernel run took 15.919 seconds and measured 8.431 Mbit/s. The proposed-kernel run took 9.994 seconds and measured 13.430 Mbit/s. In the proposed-kernel trace, Path 2 made up 29.3\% of client-to-server scheduler choices before Path 1 was degraded and 83.7\% afterward. These percentages count scheduler decisions; they are \term{not} shares of packets or bytes.
+
+\colorbox{PaleRed}{\parbox{0.96\textwidth}{\small\textbf{How to state this carefully:} both runs transferred the requested data and verified two simultaneous subflows. The trace shows the proposed scheduler changed its path choices after the controlled handoff. The throughput figures come from one run per mode on different kernels, with unseeded loss. They are an observation, not a fair repeated comparison, so we cannot claim a general performance gain from them.}}
+
+Three separate 64 MiB stock-kernel transfers were also completed as a feasibility check. Their average time was 123.731 seconds and average goodput was 4.363 Mbit/s. They are a different workload and are not repetitions of the 16 MiB stock-versus-proposed comparison.
+
+\subsection*{The honest one-sentence conclusion}
+\say{We implemented the proposed decision rule in a repeatable Python model and in a separate Linux kernel, then verified real MPTCP traffic over two subflows and observed path selection respond to a controlled handoff. The simulation covers four conditions; the kernel evidence covers handoff only, and more matched runs are needed before making broad performance claims.}
+
+\newpage
+\section*{5. Likely viva questions}
+\answer{What is the main contribution?}{A deterministic path score that combines estimated completion time, congestion-window pressure, average loss and loss volatility, plus a safety fallback. We evaluated it in a model and demonstrated it inside a Linux MPTCP kernel. We present it as our design and evaluation, without claiming that no related idea exists anywhere.}
+
+\answer{Why not always use the lowest-RTT path?}{It can send too much data over the path that looks fastest at that instant. Its queue and congestion window can fill, so later packets wait and may arrive out of order. Our score also considers backlog, delivery rate and loss.}
+
+\answer{What does “deterministic” mean here?}{Given the same path measurements and fixed parameters, the rule computes the same path choice. It does not need a training phase or reward history to learn what to do.}
+
+\answer{How did you choose this formula and its weights?}{We combined an estimated delivery time with penalties for congestion-window pressure and loss. The weights are fixed in the configuration so experiments are repeatable; they are engineering choices, not proven optimal values. A parameter-sensitivity study is future work.}
+
+\answer{Is this scheduler for TCP or UDP?}{It is for MPTCP, which is an extension of TCP. The scheduler chooses among MPTCP subflows inside the transport layer. It does not choose paths for ordinary UDP traffic.}
+
+\answer{Did the proposed scheduler outperform the stock Linux scheduler?}{The single proposed-kernel run had higher measured goodput than the single stock-kernel run, but the kernels and loss realizations differed and there was only one run per mode. So we report the numbers as a functional observation, not as evidence of a reliable performance advantage.}
+
+\answer{How do you know the Linux test used MPTCP and two paths?}{Both endpoints reported socket protocol 262, and a captured socket-state snapshot showed two established MPTCP subflows at once. The proposed-kernel tracepoint also recorded the selected path before and after the handoff.}
+
+\answer{Was this tested on actual Wi-Fi and cellular?}{No. The Linux test used two virtual Ethernet paths inside an isolated Debian VM. Delay, rate and loss were configured with Linux traffic control. This tests the Linux MPTCP stack with controlled paths, not physical radio behavior.}
+
+\answer{What is the biggest limitation?}{The full four-scenario comparison is in the Python model, not in the Linux kernel. The Linux handoff comparison has one run per mode, and the kernel loss/volatility inputs approximate the model inputs.}
+
+\answer{What would you do next?}{Repeat stock and proposed runs with the same workload, topology, kernel base and controlled loss realizations; then run the other scenarios in Linux. We would also check parameter sensitivity, compare against stronger verified kernel baselines, and align the kernel's loss-volatility estimate more closely with the model.}
+
+\section*{6. Final reminders before presenting}
+\begin{itemize}
+  \item Keep simulator results and Linux results separate when explaining a graph or table.
+  \item Say “scheduler choices” for the 29.3\% and 83.7\% values; do not call them packet shares.
+  \item Say “virtual paths in a Linux MPTCP testbed,” not “real Wi-Fi and cellular testing.”
+  \item Do not claim a proven 59\% performance improvement from the two Linux runs.
+  \item Be ready to explain one simple example of the score: more backlog raises estimated wait; more or burstier loss raises the penalty.
+  \item End with the verified achievement and the next experiment needed to strengthen the comparison.
+\end{itemize}
+
+\end{document}

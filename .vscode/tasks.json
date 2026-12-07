@@ -1,0 +1,25 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "MPTCP Lab: Run tests",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/pytest",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "MPTCP Lab: Run pilot matrix",
+      "type": "shell",
+      "command": "${workspaceFolder}/scripts/run_pilot.sh",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "MPTCP Lab: Check Linux MPTCP",
+      "type": "shell",
+      "command": "${workspaceFolder}/linux/check_mptcp.sh",
+      "problemMatcher": []
+    }
+  ]
+}
