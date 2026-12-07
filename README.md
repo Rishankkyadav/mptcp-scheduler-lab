@@ -1,6 +1,6 @@
 # Deterministic Adaptive Packet Scheduling Lab
 
-This repository contains a reproducible user-space prototype and a separately verified Linux MPTCP testbed workflow. The Python pilot and Linux measurements are kept distinct.
+This repository contains a reproducible user-space prototype and a separately verified Linux MPTCP testbed workflow.
 
 ## What is implemented
 
@@ -55,13 +55,4 @@ sudo ./linux/run_experiments.sh
 
 The runner stores a fresh run under `results/linux/<run-id>/`. Review each raw `*-subflows.txt` capture and the qdisc timeline before claiming that two subflows were simultaneously active. It records the kernel-selected scheduler; it does not currently claim that the proposed Python scheduler is integrated into the Linux kernel. See [linux/README.md](linux/README.md) for safety, evidence, and troubleshooting details.
 
-## End-semester report and viva notes
 
-- [End-semester BTP report (PDF)](reports/endsemester_btp/ENDSEM_BTP_REPORT.pdf)
-- [Viva preparation guide (PDF)](reports/endsemester_btp/VIVA_PREPARATION_GUIDE.pdf)
-- [Report and guide sources, figures, and derived data](reports/endsemester_btp/)
-
-
-```bash
-sudo ./linux/teardown_namespaces.sh
-```
