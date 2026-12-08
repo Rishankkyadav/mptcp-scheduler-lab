@@ -17,7 +17,6 @@ This repository contains a reproducible user-space prototype and a separately ve
 - A standard-library transfer tool that opens MPTCP sockets directly and rejects plain-TCP fallback.
 - A Linux experiment runner that saves manifests, raw socket/qdisc evidence, and per-transfer metrics.
 
-The simulator is a feasibility prototype, not a claim about real kernel performance. ECF and BLEST are inspectable approximations for early verification; final results require validated kernel implementations on the common Linux testbed.
 
 ## Run in VS Code
 
