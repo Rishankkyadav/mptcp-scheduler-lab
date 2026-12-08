@@ -1,0 +1,52 @@
+{
+  "configured_schedulers": [
+    "round_robin",
+    "min_rtt",
+    "ecf",
+    "blest",
+    "proposed",
+    "olaps_ucb1_proxy"
+  ],
+  "configured_scenarios": [
+    "handoff",
+    "burst_loss",
+    "path_asymmetry",
+    "progressive_congestion"
+  ],
+  "configured_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "expected_rows": 120,
+  "raw_rows": 120,
+  "valid_rows": 120,
+  "invalid_rows": 0,
+  "duplicate_combinations": 0,
+  "missing_combinations": 0,
+  "unexpected_combinations": 0,
+  "all_expected_combinations_once": true,
+  "all_rows_technically_valid": true,
+  "performance_filter_found": false,
+  "performance_pass_rate": null,
+  "trace_graphs": {
+    "handoff_path_share_seed0.png": true,
+    "burst_loss_path_share_seed0.png": true
+  },
+  "all_pngs": [
+    "adaptation_delay_all_runs.png",
+    "adaptation_delay_ms_mean.png",
+    "burst_loss_path_share_seed0.png",
+    "completion_time_all_runs.png",
+    "completion_time_ms_mean.png",
+    "delay_p95_all_runs.png",
+    "delay_p99_all_runs.png",
+    "goodput_all_runs.png",
+    "goodput_mbps_mean.png",
+    "handoff_path_share_seed0.png",
+    "modeled_loss_all_runs.png",
+    "out_of_order_all_runs.png"
+  ]
+}

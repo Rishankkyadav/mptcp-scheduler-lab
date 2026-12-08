@@ -1,0 +1,10 @@
+run_id=vm-stock-handoff-16m-20261208-03
+mode=stock
+kernel=6.1.0-57-cloud-arm64
+architecture=aarch64
+transfer_bytes=16777216
+scenario=handoff
+change_after_seconds=4
+started_utc=2026-12-08T10:12:16Z
+8f4961eebe92337562d212142961ed4254e66ecd8e9ffeda7ac5689918621bf1  /Users/rishankyadav/Documents/Codex/2026-09-26/for-x20/mptcp-scheduler-lab/configs/linux_testbed.yaml
+completed_utc=2026-12-08T10:12:31Z
