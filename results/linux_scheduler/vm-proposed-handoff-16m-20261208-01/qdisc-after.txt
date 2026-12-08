@@ -1,0 +1,15 @@
+qdisc noqueue 0: dev lo root refcnt 2 
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc netem 8001: dev r1c root refcnt 3 limit 1000 delay 120ms loss 1% rate 5Mbit
+ Sent 193488 bytes 2464 pkt (dropped 15, overlimits 0 requeues 0) 
+ backlog 156b 2p requeues 0
+qdisc netem 8002: dev r2c root refcnt 3 limit 1000 delay 35ms loss 0.5% rate 10Mbit
+ Sent 98196 bytes 1208 pkt (dropped 6, overlimits 0 requeues 0) 
+ backlog 624b 8p requeues 0
+qdisc netem 8003: dev r1s root refcnt 3 limit 1000 delay 120ms loss 1% rate 5Mbit
+ Sent 7807596 bytes 5198 pkt (dropped 5, overlimits 0 requeues 0) 
+ backlog 48448b 16p requeues 0
+qdisc netem 8004: dev r2s root refcnt 3 limit 1000 delay 35ms loss 0.5% rate 10Mbit
+ Sent 3494704 bytes 2354 pkt (dropped 8, overlimits 0 requeues 0) 
+ backlog 33308b 12p requeues 0

@@ -1,0 +1,49 @@
+{
+  "testbed": {
+    "server_address": "10.20.1.2",
+    "port": 5201,
+    "transfer_bytes": 67108864,
+    "repetitions_per_scenario": 3,
+    "scheduler": "kernel_default"
+  },
+  "paths": {
+    "path1": {
+      "router_client_interface": "r1c",
+      "router_server_interface": "r1s",
+      "delay_ms": 10,
+      "rate_mbit": 20,
+      "loss_percent": 0.2
+    },
+    "path2": {
+      "router_client_interface": "r2c",
+      "router_server_interface": "r2s",
+      "delay_ms": 35,
+      "rate_mbit": 10,
+      "loss_percent": 0.5
+    }
+  },
+  "scenarios": {
+    "handoff": {
+      "change_after_seconds": 4,
+      "degraded_path": "path1",
+      "delay_ms": 120,
+      "rate_mbit": 5,
+      "loss_percent": 1
+    },
+    "burst_loss": {
+      "change_after_seconds": 4,
+      "impaired_path": "path2",
+      "duration_seconds": 3,
+      "loss_percent": 20
+    },
+    "path_asymmetry": {},
+    "progressive_congestion": {
+      "change_every_seconds": 3,
+      "path": "path1",
+      "steps": [
+        {"delay_ms": 30, "rate_mbit": 10, "loss_percent": 1},
+        {"delay_ms": 60, "rate_mbit": 5, "loss_percent": 2}
+      ]
+    }
+  }
+}

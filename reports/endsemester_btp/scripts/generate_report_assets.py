@@ -25,7 +25,9 @@ ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "reports" / "endsemester_btp"
 FIG = OUT / "figures"
 DATA = OUT / "data"
-SIM_DIR = ROOT / "results" / "report_aligned"
+# Pin this report build to the newly completed, audited dataset. Changing this
+# path is an explicit decision so older run folders cannot silently reappear.
+SIM_DIR = ROOT / "results" / "fresh_run_20261208_142800"
 LINUX_DIR = ROOT / "results" / "linux_scheduler"
 BASELINE_DIR = ROOT / "results" / "linux" / "20261203-baseline-02"
 
@@ -109,18 +111,6 @@ def load_simulation() -> tuple[list[dict[str, str]], dict[tuple[str, str], dict[
     assert set(int(r["seed"]) for r in rows) == {0, 1, 2, 3, 4}
     counts = Counter((r["scenario"], r["scheduler"]) for r in rows)
     assert len(counts) == 24 and set(counts.values()) == {5}
-
-    # The previously saved regenerated copy has independent host timing values.
-    # All outcome fields must still reconcile before it is treated as a copy.
-    copy_path = ROOT / "results" / "endsem_report_assets" / "data" / "simulation_regenerated" / "runs.csv"
-    if copy_path.exists():
-        copy_rows = read_csv(copy_path)
-        assert len(copy_rows) == len(rows)
-        for canonical, saved_copy in zip(rows, copy_rows):
-            for key in canonical:
-                if key == "decision_cost_mean_us":
-                    continue
-                assert canonical[key] == saved_copy[key], f"Saved copy mismatch at {key}"
 
     grouped: dict[tuple[str, str], list[dict[str, str]]] = defaultdict(list)
     for row in rows:
@@ -388,7 +378,7 @@ def plot_scenario_metric(summary: dict, metric: str, ylabel: str, filename: str,
         bars[best_i].set_edgecolor("#111111")
         bars[best_i].set_linewidth(1.2)
     fig.suptitle(
-        f"{ylabel} across the report-aligned simulator runs",
+        f"{ylabel} across the fresh Python simulation runs",
         y=0.99, fontweight="bold",
     )
     fig.text(
@@ -422,7 +412,7 @@ def plot_tail_delay(summary: dict) -> None:
         ax.set_axisbelow(True)
     handles, labels = axes[1].get_legend_handles_labels()
     fig.legend(handles, labels, ncol=3, loc="lower center", bbox_to_anchor=(0.5, -0.01), frameon=False)
-    fig.suptitle("Tail delay by scenario and scheduler", y=1.01, fontweight="bold")
+    fig.suptitle("Simulated tail delay by scenario and scheduler", y=1.01, fontweight="bold")
     fig.tight_layout(rect=[0, 0.1, 1, 0.95])
     save_figure(fig, "fig04_sim_tail_delay")
 
@@ -647,6 +637,87 @@ def plot_linux_baseline(linux: dict) -> None:
     save_figure(fig, "fig11_linux_64m_feasibility")
 
 
+def plot_linux_dashboard(linux: dict) -> None:
+    """Compact view of all measured Linux evidence used in the report."""
+    fig, axes = plt.subplots(2, 2, figsize=(12.8, 7.6))
+    ax = axes[0, 0]
+    phases = ["before", "after"]
+    p1 = [linux["path_choice"][p]["path1_count"] for p in phases]
+    p2 = [linux["path_choice"][p]["path2_count"] for p in phases]
+    bars1 = ax.bar(phases, p1, color="#2878B5", label="Path 1")
+    bars2 = ax.bar(phases, p2, bottom=p1, color="#2A9D8F", label="Path 2")
+    for i, phase in enumerate(phases):
+        c = linux["path_choice"][phase]
+        ax.text(i, p1[i] / 2, f"{p1[i]}  ({c['path1_share_percent']:.1f}%)",
+                ha="center", va="center", color="white", fontsize=11, fontweight="bold")
+        ax.text(i, p1[i] + p2[i] / 2, f"{p2[i]}  ({c['path2_share_percent']:.1f}%)",
+                ha="center", va="center", color="white", fontsize=11, fontweight="bold")
+    ax.set_title("Proposed-kernel choices around handoff", fontsize=14, fontweight="bold")
+    ax.set_ylabel("Scheduler invocations", fontsize=12)
+    ax.legend(handles=[bars1, bars2], frameon=False, fontsize=10)
+    ax.grid(axis="y", alpha=0.2)
+    ax.set_axisbelow(True)
+
+    ax = axes[0, 1]
+    compare = linux["comparison_16m"]
+    goodput = [float(compare[k]["goodput_mbps"]) for k in ["stock", "proposed"]]
+    elapsed = [float(compare[k]["elapsed_seconds"]) for k in ["stock", "proposed"]]
+    bars = ax.bar(["Stock\n6.1.0-57", "Proposed\n6.1.192-lab"], goodput,
+                  color=["#2878B5", "#C6283D"], width=0.58)
+    for bar, value, seconds in zip(bars, goodput, elapsed):
+        ax.text(bar.get_x() + bar.get_width()/2, value + 0.2,
+                f"{value:.2f} Mbit/s\n{seconds:.2f} s",
+                ha="center", va="bottom", fontsize=10)
+    ax.set_ylim(0, max(goodput) * 1.35)
+    ax.set_ylabel("Goodput", fontsize=12)
+    ax.set_title("One verified 16 MiB transfer per mode", fontsize=14, fontweight="bold")
+    ax.grid(axis="y", alpha=0.2)
+    ax.set_axisbelow(True)
+
+    baseline = linux["baseline_64m"]
+    rows = baseline["rows"]
+    x = np.arange(1, len(rows) + 1)
+    ax = axes[1, 0]
+    vals = [float(r["goodput_mbps"]) for r in rows]
+    ax.scatter(x, vals, s=70, color="#2878B5", zorder=3)
+    ax.axhline(baseline["goodput_mean_mbps"], color="#C6283D", linewidth=2,
+               label=f"Mean {baseline['goodput_mean_mbps']:.2f}")
+    ax.axhspan(baseline["goodput_mean_mbps"] - baseline["goodput_sd_mbps"],
+               baseline["goodput_mean_mbps"] + baseline["goodput_sd_mbps"],
+               color="#C6283D", alpha=0.12, label="±1 sample SD")
+    ax.set_xticks(x, [f"Run {i}" for i in x])
+    ax.set_ylabel("Goodput (Mbit/s)", fontsize=12)
+    ax.set_title("Three stock-kernel 64 MiB transfers", fontsize=14, fontweight="bold")
+    ax.legend(frameon=False, fontsize=10)
+    ax.grid(axis="y", alpha=0.2)
+    ax.set_axisbelow(True)
+
+    ax = axes[1, 1]
+    vals = [float(r["elapsed_seconds"]) for r in rows]
+    ax.scatter(x, vals, s=70, color="#2A9D8F", zorder=3)
+    ax.axhline(baseline["elapsed_mean_s"], color="#C6283D", linewidth=2,
+               label=f"Mean {baseline['elapsed_mean_s']:.2f}")
+    ax.axhspan(baseline["elapsed_mean_s"] - baseline["elapsed_sd_s"],
+               baseline["elapsed_mean_s"] + baseline["elapsed_sd_s"],
+               color="#C6283D", alpha=0.12, label="±1 sample SD")
+    ax.set_xticks(x, [f"Run {i}" for i in x])
+    ax.set_ylabel("Elapsed time (s)", fontsize=12)
+    ax.set_title("Same three stock-kernel transfers", fontsize=14, fontweight="bold")
+    ax.legend(frameon=False, fontsize=10)
+    ax.grid(axis="y", alpha=0.2)
+    ax.set_axisbelow(True)
+
+    fig.suptitle("Linux MPTCP testbed observations", fontsize=18, fontweight="bold", y=0.99)
+    fig.text(
+        0.5, 0.01,
+        "Different kernels and unseeded netem loss in the 16 MiB pair: descriptive only. "
+        "Path values count scheduler calls, not packets or bytes.",
+        ha="center", fontsize=10,
+    )
+    fig.tight_layout(rect=[0.02, 0.055, 0.98, 0.94], h_pad=2.0, w_pad=1.8)
+    save_figure(fig, "fig12_linux_evidence_dashboard")
+
+
 def main() -> None:
     FIG.mkdir(parents=True, exist_ok=True)
     DATA.mkdir(parents=True, exist_ok=True)
@@ -668,8 +739,9 @@ def main() -> None:
     plot_linux_path_choice(linux)
     plot_linux_comparison(linux)
     plot_linux_baseline(linux)
+    plot_linux_dashboard(linux)
     print(f"Generated report assets in {OUT}")
-    print("Simulation evidence: 120 runs, 24 cells, five seeds per cell.")
+    print(f"Python simulation evidence: {len(read_csv(SIM_DIR / 'runs.csv'))} runs from {SIM_DIR}.")
     print("Linux trace-derived path choices:")
     print(json.dumps(linux["path_choice"], indent=2))
 

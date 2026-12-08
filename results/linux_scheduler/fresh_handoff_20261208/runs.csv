@@ -1,0 +1,7 @@
+run_id,mode,kernel,architecture,scenario,transfer_bytes,elapsed_seconds,goodput_mbps,client_protocol,server_protocol,verified_subflows,valid,path2_pick_share_before_pct,path2_pick_share_after_pct
+vm-stock-handoff-16m-20261208-01,stock,6.1.0-57-cloud-arm64,aarch64,handoff,16777216,20.547511944,6.5320671605,262,262,2,yes,,
+vm-stock-handoff-16m-20261208-02,stock,6.1.0-57-cloud-arm64,aarch64,handoff,16777216,26.299580782,5.1034170131,262,262,2,yes,,
+vm-stock-handoff-16m-20261208-03,stock,6.1.0-57-cloud-arm64,aarch64,handoff,16777216,13.712878372,9.7877137359,262,262,2,yes,,
+vm-proposed-handoff-16m-20261208-01,proposed,6.1.192-mptcp-lab,aarch64,handoff,16777216,14.190625923,9.4581964692,262,262,2,yes,30.2222222222,71.7451523546
+vm-proposed-handoff-16m-20261208-02,proposed,6.1.192-mptcp-lab,aarch64,handoff,16777216,15.727956202,8.5337043336,262,262,2,yes,34.3839541547,76.3473053892
+vm-proposed-handoff-16m-20261208-03,proposed,6.1.192-mptcp-lab,aarch64,handoff,16777216,17.894156192,7.5006458287,262,262,2,yes,38.1381381381,75.2043596730
